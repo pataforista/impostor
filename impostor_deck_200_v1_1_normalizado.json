@@ -5948,7 +5948,7 @@
       "categoria": "Semiología",
       "subcategoria": null,
       "palabra_secreta": "Anhedonia",
-      "dificultad": 2,
+      "dificultad": 1,
       "tags": [
         "psicopatología"
       ],
@@ -6057,7 +6057,7 @@
       "categoria": "Semiología",
       "subcategoria": null,
       "palabra_secreta": "Abulia",
-      "dificultad": 2,
+      "dificultad": 1,
       "tags": [
         "psicopatología"
       ],
@@ -6167,7 +6167,7 @@
       "categoria": "Semiología",
       "subcategoria": null,
       "palabra_secreta": "Fuga de ideas",
-      "dificultad": 2,
+      "dificultad": 1,
       "tags": [
         "psicopatología"
       ],
@@ -6422,7 +6422,7 @@
       "categoria": "Semiología",
       "subcategoria": null,
       "palabra_secreta": "Ideación suicida",
-      "dificultad": 2,
+      "dificultad": 1,
       "tags": [
         "psicopatología"
       ],
@@ -8061,7 +8061,7 @@
       "cercanos_medio": [
         "tolerancia",
         "abstinencia",
-        "deseo intenso"
+        "craving"
       ],
       "cercanos_dificil": [
         "sustancias",
@@ -8189,7 +8189,7 @@
       ],
       "cercanos_dificil": [
         "neutralización",
-        "egodistonía",
+        "egodistónico",
         "ritual"
       ],
       "prohibidas": [

@@ -368,7 +368,7 @@
       "tags": ["no_verificada"],
       "cercanos_facil": ["obsesiones", "compulsiones"],
       "cercanos_medio": ["rituales", "neutralización", "TOC"],
-      "cercanos_dificil": ["egodistonía", "contaminación", "verificación"],
+      "cercanos_dificil": ["egodistónico", "contaminación", "verificación"],
       "prohibidas": ["TOC", "obsesivo", "compulsivo", "obsesiones"]
     },
     {
