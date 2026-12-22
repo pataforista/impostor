@@ -1,4 +1,4 @@
-const CACHE_NAME = 'impostor-cache-v2.0';
+const CACHE_NAME = 'impostor-cache-v2.1';
 const NETWORK_TIMEOUT_MS = 3000;
 
 const ASSETS = [
@@ -7,6 +7,7 @@ const ASSETS = [
     './app.js',
     './impostor-word-engine.js',
     './audio-engine.js',
+    './card-utils.js',
     './favicon.svg',
     './manifest.json',
     './assets/fonts/outfit.woff2',

@@ -89,6 +89,7 @@ html {
     color-scheme: dark;
     -webkit-text-size-adjust: 100%;
     overscroll-behavior-y: contain;
+    scroll-padding-bottom: 130px; /* keep focused controls clear of the sticky start bar */
 }
 
 body {

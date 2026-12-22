@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
+import { impostorHints, uniqueByWord } from "../card-utils.js";
 
 const root = new URL("../", import.meta.url);
 const read = f => readFileSync(new URL(f, root), "utf8");
@@ -14,6 +15,9 @@ for (const file of ["impostor_deck_200_v1_1_normalizado.json", "medicine_general
             assert.ok(c.palabra_secreta.trim() && c.categoria.trim(), c.id);
             assert.ok([1, 2, 3].includes(c.dificultad), c.id);
             for (const key of ["prohibidas", "cercanos_facil", "cercanos_dificil"]) assert.ok(c[key].length, `${c.id} ${key}`);
+            // The impostor must never be handed a clue the engine would reject.
+            const banned = new Set([c.palabra_secreta, ...c.prohibidas].map(w => w.toLowerCase()));
+            assert.ok(impostorHints(c).every(h => !banned.has(h.toLowerCase())), `${c.id} hint`);
         }
     });
 }
@@ -26,4 +30,9 @@ test("every asset precached by the service worker exists", () => {
 test("every element id used by app.js exists in index.html", () => {
     const ids = new Set([...read("index.html").matchAll(/\bid="([^"]+)"/g)].map(m => m[1]));
     for (const [, id] of read("app.js").matchAll(/\$\('([^']+)'\)/g)) assert.ok(ids.has(id), id);
+});
+
+test("a word present in two decks counts once", () => {
+    const cards = [{ palabra_secreta: "Esquizofrenia" }, { palabra_secreta: "esquizofrenia " }, { palabra_secreta: "Gota" }];
+    assert.equal(uniqueByWord(cards).length, 2);
 });

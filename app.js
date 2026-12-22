@@ -1,5 +1,6 @@
 import { ImpostorWordEngine } from "./impostor-word-engine.js";
 import { RetroAudioEngine } from "./audio-engine.js";
+import { impostorHints, uniqueByWord } from "./card-utils.js";
 
 const $ = id => document.getElementById(id);
 
@@ -237,7 +238,7 @@ for (const [id, step] of [['impostor-minus', -1], ['impostor-plus', 1]]) {
 }
 
 // ---------- Setup: categories ----------
-const availableCards = () => allCards.filter(c => c.dificultad <= settings.difficulty && !excluded.has(c.categoria));
+const availableCards = () => uniqueByWord(allCards.filter(c => c.dificultad <= settings.difficulty && !excluded.has(c.categoria)));
 
 function buildDomainList() {
     $('domain-list').replaceChildren(...[...new Set(allCards.map(c => c.domain))].map((domain, i) => {
@@ -398,7 +399,7 @@ function startGame() {
         onlyGuessIfEliminated: true,
         pauseOnReveal: true
     });
-    game = { mode: settings.mode, card, hintLevel: settings.hint, hint: pick(card.cercanos_facil), clues: {}, scored: false };
+    game = { mode: settings.mode, card, hintLevel: settings.hint, hint: pick(impostorHints(card)), clues: {}, scored: false };
     engine.on(onEngineEvent);
     engine.start({
         players: settings.players.map((name, i) => ({ id: String(i), name })),
