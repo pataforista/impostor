@@ -44,7 +44,9 @@ export type EngineConfig = {
     impostorGuessTiming: "AFTER_CLUES_BEFORE_VOTE" | "AFTER_ELIMINATION_REVEAL";
     impostorGuessOutcomeOnWrong: "NOTHING" | "ELIMINATE_GUESSER";
     onlyGuessIfEliminated?: boolean;
+    pauseOnReveal?: boolean;
 };
+export type ClueRejection = "EMPTY" | "NOT_ONE_WORD" | "NO_LETTERS" | "REPEATED" | "SECRET_WORD" | "FORBIDDEN";
 export type GameState = {
     phase: Phase;
     round: number;
@@ -86,6 +88,7 @@ export type EngineEvent = {
     state: GameState;
 } | {
     type: "CLUE_REJECTED";
+    code: ClueRejection;
     reason: string;
     state: GameState;
 } | {
@@ -142,18 +145,25 @@ export declare class ImpostorWordEngine {
     }): void;
     /** Submit a one-word clue for the current turn player. */
     submitClue(playerId: Id, clueRaw: string): void;
-    /** Optional: impostor attempts to guess the secret word (timing controlled by config). */
-    impostorGuess(playerId: Id, guessRaw: string): void;
+    /** True if a guess matches the secret word, tolerating accents, filler words and small typos. */
+    isGuessCorrect(guessRaw: string): boolean;
+    /**
+     * Optional: impostor attempts to guess the secret word (timing controlled by config).
+     * `acceptedByGroup` lets the table validate an answer the automatic match misses.
+     */
+    impostorGuess(playerId: Id, guessRaw: string, acceptedByGroup?: boolean): void;
     /** Cast a vote (target playerId or SKIP). */
     castVote(voterId: Id, targetId: Id | "SKIP"): void;
     /** Resolve vote now (useful if requireAllVotes=false and UI decides when to resolve). */
     resolveVote(): void;
     /** Manually advance from REVEAL to next round/end if we were waiting for a guess. */
     finishReveal(): void;
+    private advanceUnlessPaused;
     private afterRevealAdvance;
     private checkWinConditions;
-    private endGame;
+    endGame(): void;
     private advanceTurnOrMoveToVote;
+    private currentTurnId;
     private emitTurn;
     private alivePlayers;
     private isAlive;
@@ -164,6 +174,11 @@ export declare class ImpostorWordEngine {
     private normalizeClue;
     private normalizeCategory;
     private validateClue;
+    private tokens;
+    /** Words that matter in a guess: drops parentheticals, articles and "trastorno". */
+    private guessTokens;
+    /** Same token, or one typo apart when the word is long enough for that to be safe. */
+    private similarToken;
     private eqLoose;
     private emit;
 }

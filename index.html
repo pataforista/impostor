@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
     <!-- Primary SEO -->
     <title>Impostor: juego de mesa para fiestas | Edición médica y psiquiatría</title>
@@ -15,7 +15,7 @@
     <meta name="robots" content="index, follow">
     <meta name="language" content="Spanish">
     <link rel="canonical" href="https://pataforista.github.io/impostor/">
-    <meta name="theme-color" content="#c678ff">
+    <meta name="theme-color" content="#0b0118">
 
     <!-- PWA / Apple -->
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -31,23 +31,20 @@
     <meta property="og:description"
         content="Descubre al impostor entre los especialistas. Juego de deducción gratis para grupos, con cartas de psiquiatría, medicina y psicología. Funciona offline.">
     <meta property="og:url" content="https://pataforista.github.io/impostor/">
-    <meta property="og:image" content="https://pataforista.github.io/impostor/favicon.svg">
+    <meta property="og:image" content="https://pataforista.github.io/impostor/assets/icons/og.jpg">
 
     <!-- Twitter Card -->
-    <meta name="twitter:card" content="summary">
+    <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Impostor: juego de mesa para fiestas">
     <meta name="twitter:description"
         content="Descubre al impostor entre los especialistas. Juego de deducción gratis para grupos. Funciona offline.">
-    <meta name="twitter:image" content="https://pataforista.github.io/impostor/favicon.svg">
+    <meta name="twitter:image" content="https://pataforista.github.io/impostor/assets/icons/og.jpg">
 
-    <!-- Modern Typography (single request, preconnected, non-blocking) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Press+Start+2P&display=swap"
-        rel="stylesheet">
+    <!-- Fonts are self-hosted (style.css) so the game looks the same offline -->
+    <link rel="preload" href="assets/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="style.css">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
     <link rel="manifest" href="manifest.json">
 
     <!-- Structured data: helps search engines understand and localize the game -->
@@ -82,288 +79,357 @@
     </script>
 </head>
 
-<body>
+<body data-screen="intro">
+    <svg width="0" height="0" class="sprite" aria-hidden="true" focusable="false">
+        <symbol id="i-volume-2" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" /></symbol>
+        <symbol id="i-volume-x" viewBox="0 0 24 24"><path d="M11 4.702a.7.7 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.7.7 0 0 0 11 19.298z" /> <path d="m16.5 14.5 5-5" /> <path d="m16.5 9.5 5 5" /></symbol>
+        <symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
+        <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <path d="M16 3.128a4 4 0 0 1 0 7.744" /> <path d="M22 21v-2a4 4 0 0 0-3-3.87" /> <circle cx="9" cy="7" r="4" /></symbol>
+        <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /> <circle cx="12" cy="12" r="3" /></symbol>
+        <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49" /> <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" /> <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" /> <path d="m2 2 20 20" /></symbol>
+        <symbol id="i-message-circle" viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" /></symbol>
+        <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+        <symbol id="i-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /></symbol>
+        <symbol id="i-sliders-horizontal" viewBox="0 0 24 24"><path d="M10 5H3" /> <path d="M12 19H3" /> <path d="M14 3v4" /> <path d="M16 17v4" /> <path d="M21 12h-9" /> <path d="M21 19h-5" /> <path d="M21 5h-7" /> <path d="M8 10v4" /> <path d="M8 12H3" /></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="M12 5v14" /></symbol>
+        <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol>
+        <symbol id="i-timer" viewBox="0 0 24 24"><line x1="10" x2="14" y1="2" y2="2" /> <line x1="12" x2="15" y1="14" y2="11" /> <circle cx="12" cy="14" r="8" /></symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" /> <rect x="5" y="3" width="5" height="18" rx="1" /></symbol>
+        <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+        <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2" /> <path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2" /> <path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3" /> <path d="M4 22h16" /> <path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z" /> <path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3" /></symbol>
+        <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z" /> <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /> <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /> <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /> <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /></symbol>
+        <symbol id="i-lightbulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /> <path d="M9 18h6" /> <path d="M10 22h4" /></symbol>
+        <symbol id="i-stethoscope" viewBox="0 0 24 24"><path d="M11 2v2" /> <path d="M5 2v2" /> <path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1" /> <path d="M8 15a6 6 0 0 0 12 0v-3" /> <circle cx="20" cy="10" r="2" /></symbol>
+        <symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6" /> <path d="M14 11v6" /> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /> <path d="M3 6h18" /> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol>
+        <symbol id="i-vote" viewBox="0 0 24 24"><path d="m9 12 2 2 4-4" /> <path d="M5 7c0-1.1.9-2 2-2h10a2 2 0 0 1 2 2v12H5z" /> <path d="M22 19H2" /></symbol>
+    </svg>
+
+    <div class="bg-overlay" aria-hidden="true"></div>
+
     <div id="app">
-        <!-- Settings Bar -->
-        <div class="settings-bar">
-            <button id="toggle-sound" class="icon-btn" title="Sonido">
-                <i data-lucide="volume-2"></i>
-            </button>
-            <div style="display: flex; align-items: center; gap: 0.5rem; background: rgba(255,255,255,0.1); border-radius: 20px; padding: 0 10px;">
-                <i data-lucide="palette" style="width: 18px; height: 18px;"></i>
-                <select id="theme-selector" class="icon-btn" style="width: auto; padding: 0; background: transparent; border: none; outline: none;" title="Tema">
-                    <option value="default">Default</option>
-                    <option value="plumber">Plumber</option>
-                    <option value="hero">Hero</option>
-                    <option value="speed">Speed</option>
-                </select>
-            </div>
-        </div>
-
-        <!-- Main Background Overlay -->
-        <div class="bg-overlay"></div>
-
         <header>
-            <h1>IMPOSTOR</h1>
-            <div id="shift-status" class="shift-badge hidden">
-                <i data-lucide="hospital" style="width: 16px; height: 16px; margin-right: 4px;"></i> GUARDIA: ACTIVA
-            </div>
-            <p class="subtitle">PSYCHIATRY EDITION</p>
-        </header>
-
-        <!-- Intro / Guide Screen -->
-        <section id="intro-screen" class="screen active">
-            <div class="glass-container text-center">
-                <h2>¿Cómo jugar?</h2>
-                <div class="guide-steps">
-                    <div class="step-card">
-                        <div class="step-icon"><i data-lucide="users" style="width: 32px; height: 32px; color: var(--primary);"></i></div>
-                        <div class="step-text">
-                            <h4>Preparación</h4>
-                            <p>Configura los jugadores y elige las categorías de diagnóstico.</p>
-                        </div>
-                    </div>
-                    <div class="step-card">
-                        <div class="step-icon"><i data-lucide="eye-off" style="width: 32px; height: 32px; color: var(--primary);"></i></div>
-                        <div class="step-text">
-                            <h4>Reparto Secreto</h4>
-                            <p>Pasen el móvil. Todos verán una palabra excepto el Impostor.</p>
-                        </div>
-                    </div>
-                    <div class="step-card">
-                        <div class="step-icon"><i data-lucide="message-circle-question" style="width: 32px; height: 32px; color: var(--primary);"></i></div>
-                        <div class="step-text">
-                            <h4>Debate Verbal</h4>
-                            <p>Hablen y den pistas sutiles para descubrir al infiltrado.</p>
-                        </div>
-                    </div>
-                </div>
-                <button id="go-to-setup-btn" class="primary-btn">
-                    <i data-lucide="check-circle" style="margin-right: 8px;"></i> Entendido, ¡A Jugar!
+            <div class="top-bar">
+                <button id="quit-btn" type="button" class="icon-btn" aria-label="Abandonar partida" title="Abandonar partida">
+                    <svg class="icon"><use href="#i-house" /></svg>
                 </button>
-            </div>
-        </section>
-
-        <!-- Setup Screen -->
-        <section id="setup-screen" class="screen">
-            <div class="glass-container">
-                <div class="setup-form">
-                    <div class="input-group">
-                        <label for="player-names">Nombres de Jugadores (sep. por coma)</label>
-                        <input type="text" id="player-names" placeholder="Ana, Luis, Carlos..."
-                            value="Ana, Luis, Carlos, Marta">
-                    </div>
-
-                    <div class="input-grid">
-                        <div class="input-group">
-                            <label for="impostor-count">Impostores</label>
-                            <div class="stepper-input">
-                                <button type="button" class="step-btn minus" data-target="impostor-count">−</button>
-                                <input type="number" id="impostor-count" value="1" min="1" inputmode="numeric"
-                                    pattern="[0-9]*">
-                                <button type="button" class="step-btn plus" data-target="impostor-count">+</button>
-                            </div>
-                        </div>
-                        <div class="input-group">
-                            <label for="difficulty">Dificultad (1-3)</label>
-                            <div class="stepper-input">
-                                <button type="button" class="step-btn minus" data-target="difficulty">−</button>
-                                <input type="number" id="difficulty" value="1" min="1" max="3" inputmode="numeric"
-                                    pattern="[0-9]*">
-                                <button type="button" class="step-btn plus" data-target="difficulty">+</button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="input-group">
-                        <label>Dominios de Juego</label>
-                        <div id="domain-pills" class="pills-container">
-                            <!-- Will be populated by JS -->
-                        </div>
-                    </div>
-
-                    <div class="input-group">
-                        <div class="label-row">
-                            <label>Categorías (Filtradas)</label>
-                            <div class="pill-controls">
-                                <button id="select-all-cats" class="pill-utility-btn all">Todas</button>
-                                <button id="select-none-cats" class="pill-utility-btn none">Ninguna</button>
-                            </div>
-                        </div>
-                        <div id="category-pills" class="pills-container">
-                            <!-- Will be populated by JS -->
-                        </div>
-                    </div>
-                    <div class="input-group">
-                        <label>Modo de Juego</label>
-                        <div class="mode-toggle" style="display: flex; gap: 0.5rem; flex-direction: column;">
-                            <label class="radio-label" style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
-                                <input type="radio" name="game-mode" value="free" checked style="width: auto;">
-                                <span>Modo Libre (Debate Verbal Puro)</span>
-                            </label>
-                            <label class="radio-label" style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
-                                <input type="radio" name="game-mode" value="guided" style="width: auto;">
-                                <span>Modo Guiado (Turnos y App)</span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <button id="start-game-btn" class="primary-btn">
-                        <i data-lucide="play" style="margin-right: 8px;"></i> Comenzar Partida
+                <span id="shift-status" class="shift-badge hidden">
+                    <svg class="icon"><use href="#i-stethoscope" /></svg> <span id="shift-text">Guardia</span>
+                </span>
+                <div class="top-tools">
+                    <label class="theme-picker" title="Tema visual">
+                        <svg class="icon"><use href="#i-palette" /></svg>
+                        <span class="sr-only">Tema visual</span>
+                        <select id="theme-selector">
+                            <option value="default">Neón</option>
+                            <option value="plumber">Arcade</option>
+                            <option value="hero">Héroe</option>
+                            <option value="speed">Veloz</option>
+                        </select>
+                    </label>
+                    <button id="toggle-sound" type="button" class="icon-btn" aria-label="Sonido" aria-pressed="true" title="Sonido">
+                        <svg class="icon"><use id="sound-icon" href="#i-volume-2" /></svg>
                     </button>
                 </div>
             </div>
-        </section>
+            <div class="brand">
+                <h1>IMPOSTOR</h1>
+                <p class="subtitle">Edición psiquiatría</p>
+            </div>
+        </header>
 
-        <!-- Distribution Screen (Pass the Phone) -->
-        <section id="distribution-screen" class="screen">
-            <div class="glass-container text-center">
-                <div id="distribution-prompt">
-                    <p class="subtitle">ENTREGA EL TELÉFONO A:</p>
-                    <h1 id="target-player-name">---</h1>
-                    <button id="ready-to-see-btn" class="primary-btn">
-                        <i data-lucide="eye" style="margin-right: 8px;"></i> Estoy Listo
+        <noscript>
+            <p class="panel">Este juego necesita JavaScript para repartir las cartas. Actívalo y recarga la página.</p>
+        </noscript>
+
+        <main>
+            <!-- Intro -->
+            <section id="intro-screen" class="screen active" aria-labelledby="intro-title">
+                <div class="panel">
+                    <h2 id="intro-title" tabindex="-1">Alguien aquí no sabe de qué habla</h2>
+                    <p class="lead">Un solo móvil, tres o más jugadores. Todos reciben la misma palabra clínica, salvo el impostor.</p>
+                    <ol class="guide-steps">
+                        <li>
+                            <svg class="icon"><use href="#i-eye-off" /></svg>
+                            <div><h3>Miren su carta en secreto</h3>
+                                <p>Pasen el móvil. Cada quien ve su palabra; el impostor solo sabe que lo es.</p></div>
+                        </li>
+                        <li>
+                            <svg class="icon"><use href="#i-message-circle" /></svg>
+                            <div><h3>Den una pista por turno</h3>
+                                <p>Demuestra que conoces la palabra sin regalársela al impostor.</p></div>
+                        </li>
+                        <li>
+                            <svg class="icon"><use href="#i-vote" /></svg>
+                            <div><h3>Voten al sospechoso</h3>
+                                <p>Si cae el impostor, aún puede ganar adivinando la palabra secreta.</p></div>
+                        </li>
+                    </ol>
+                    <button id="go-to-setup-btn" type="button" class="primary-btn">Preparar partida</button>
+                </div>
+            </section>
+
+            <!-- Setup -->
+            <section id="setup-screen" class="screen" aria-labelledby="setup-title">
+                <h2 id="setup-title" class="sr-only" tabindex="-1">Preparar partida</h2>
+                <div class="panel setup-form">
+                    <div class="field">
+                        <div class="field-head">
+                            <label for="player-input">Jugadores</label>
+                            <span id="player-count" class="field-note"></span>
+                        </div>
+                        <ul id="player-list" class="player-list"></ul>
+                        <form id="player-form" class="inline-form">
+                            <input type="text" id="player-input" placeholder="Añadir nombre" maxlength="60" autocomplete="off"
+                                autocapitalize="words" enterkeyhint="done">
+                            <button type="submit" class="icon-btn solid" aria-label="Añadir jugador">
+                                <svg class="icon"><use href="#i-plus" /></svg>
+                            </button>
+                        </form>
+                        <p id="player-error" class="error-text" role="alert"></p>
+                    </div>
+
+                    <fieldset class="field">
+                        <legend>Modo de juego</legend>
+                        <div class="mode-list">
+                            <label class="mode"><input type="radio" name="game-mode" value="free" checked>
+                                <span><strong>Libre</strong>La app reparte cartas y cronometra. Ustedes debaten y votan en voz alta.</span></label>
+                            <label class="mode"><input type="radio" name="game-mode" value="guided">
+                                <span><strong>Guiado</strong>La app lleva turnos, pistas, votos y rondas.</span></label>
+                            <label class="mode"><input type="radio" name="game-mode" value="moderator">
+                                <span><strong>Con moderador</strong>Una persona que no juega ve los roles y los comunica.</span></label>
+                        </div>
+                    </fieldset>
+
+                    <div class="field row">
+                        <span id="impostor-label" class="label">Impostores</span>
+                        <div class="stepper" role="group" aria-labelledby="impostor-label">
+                            <button type="button" id="impostor-minus" aria-label="Menos impostores">−</button>
+                            <output id="impostor-count" aria-live="polite">1</output>
+                            <button type="button" id="impostor-plus" aria-label="Más impostores">+</button>
+                        </div>
+                    </div>
+
+                    <fieldset class="field">
+                        <legend>Dificultad máxima de las cartas</legend>
+                        <div class="segmented">
+                            <label><input type="radio" name="difficulty" value="1" checked><span>Básica</span></label>
+                            <label><input type="radio" name="difficulty" value="2"><span>Media</span></label>
+                            <label><input type="radio" name="difficulty" value="3"><span>Experta</span></label>
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="field">
+                        <legend>Ayuda para el impostor</legend>
+                        <div class="segmented">
+                            <label><input type="radio" name="hint" value="none"><span>Ninguna</span></label>
+                            <label><input type="radio" name="hint" value="category" checked><span>Categoría</span></label>
+                            <label><input type="radio" name="hint" value="clue"><span>Categoría y pista</span></label>
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="field" id="timer-field">
+                        <legend>Tiempo de debate</legend>
+                        <div class="segmented">
+                            <label><input type="radio" name="timer" value="0"><span>Sin límite</span></label>
+                            <label><input type="radio" name="timer" value="3"><span>3 min</span></label>
+                            <label><input type="radio" name="timer" value="5" checked><span>5 min</span></label>
+                            <label><input type="radio" name="timer" value="8"><span>8 min</span></label>
+                        </div>
+                    </fieldset>
+
+                    <div class="field">
+                        <div class="field-head">
+                            <span class="label">Categorías</span>
+                            <div class="mini-actions">
+                                <button id="select-all-cats" type="button">Todas</button>
+                                <button id="select-none-cats" type="button">Ninguna</button>
+                            </div>
+                        </div>
+                        <div id="domain-list" class="domain-list"><p class="loading-text">Cargando cartas…</p></div>
+                    </div>
+                </div>
+
+                <div class="start-bar">
+                    <p id="start-note" class="start-note" role="status"></p>
+                    <button id="start-game-btn" type="button" class="primary-btn">Repartir cartas</button>
+                </div>
+            </section>
+
+            <!-- Distribution -->
+            <section id="distribution-screen" class="screen centered" aria-labelledby="target-player-name">
+                <div id="distribution-prompt" class="panel text-center">
+                    <p id="distribution-progress" class="subtitle"></p>
+                    <div id="distribution-dots" class="dots" aria-hidden="true"></div>
+                    <p class="lead">Entrega el móvil a</p>
+                    <h2 id="target-player-name" class="big-name" tabindex="-1">---</h2>
+                    <p class="hint">Que nadie más mire la pantalla.</p>
+                    <button id="ready-to-see-btn" type="button" class="primary-btn">
+                        <svg class="icon"><use href="#i-eye" /></svg> Ver mi carta
                     </button>
                 </div>
 
                 <div id="reveal-card-area" class="hidden">
-                    <div class="pc-card-wrapper" id="holo-card-wrapper">
+                    <div class="pc-card-wrapper flipped" id="holo-card-wrapper" role="button" tabindex="0" aria-label="Carta: toca para ocultarla o mostrarla">
                         <div class="pc-behind"></div>
                         <div class="pc-card">
                             <div class="pc-card-front">
-                                <div class="pc-inside">
-                                    <div class="pc-details" id="card-content">
-                                        <!-- Card content -->
-                                    </div>
-                                </div>
+                                <div class="pc-details" id="card-content"></div>
                                 <div class="pc-shine"></div>
                                 <div class="pc-glare"></div>
                             </div>
-                            <div class="pc-card-back">
+                            <div class="pc-card-back" aria-hidden="true">
+                                <img src="favicon.svg" alt="" width="96" height="96">
                                 <p>IMPOSTOR</p>
-                                <p class="subtitle">PSYCHIATRY ED.</p>
                             </div>
                         </div>
                     </div>
-                    <button id="confirm-seen-btn" class="primary-btn" style="margin-top: 2rem">
-                        <i data-lucide="check" style="margin-right: 8px;"></i> Lo he visto (Pasar)
-                    </button>
+                    <p class="hint text-center">Toca la carta para ocultarla.</p>
+                    <button id="confirm-seen-btn" type="button" class="primary-btn">Listo, ocultar y pasar</button>
                 </div>
-            </div>
-        </section>
+            </section>
 
-        <!-- Game Screen (Dynamic Phases) -->
-        <section id="game-screen" class="screen">
-            <div id="category-bg" class="category-banner"></div>
-
-            <div class="game-container text-center">
+            <!-- Game -->
+            <section id="game-screen" class="screen" aria-labelledby="game-title">
+                <h2 id="game-title" class="sr-only" tabindex="-1">Partida en curso</h2>
                 <div class="status-bar">
-                    <div class="phase-tag" id="game-phase-tag">FASE 1: PISTAS</div>
-                    <div class="phase-tag" id="game-round-tag" style="background: var(--secondary); color: var(--on-secondary); margin-left: 0.5rem;">RONDA 1</div>
+                    <span class="phase-tag" id="game-phase-tag"></span>
+                    <span class="phase-tag alt" id="game-round-tag"></span>
+                    <span class="category-tag" id="game-category-name"></span>
                 </div>
 
-                <div class="active-status glass-container">
-                    <p class="subtitle">CATEGORÍA ACTUAL</p>
-                    <h2 id="game-category-name">---</h2>
-                    <div class="divider"></div>
-                    
-                    <!-- Free Mode Section -->
-                    <div id="free-mode-section" class="game-phase-section hidden">
-                        <p class="hint">Modo Libre activo. Hablen, debatan, y cuando tengan una decisión, revelen el resultado.</p>
-                        <button id="free-mode-reveal-btn" class="primary-btn" style="margin-top: 2rem; background: var(--secondary); color: var(--on-secondary);">REVELAR RESULTADOS</button>
-                    </div>
-                    
-                    <!-- Clue Section -->
-                    <div id="clue-section" class="game-phase-section hidden">
-                        <p class="hint">Turno de:</p>
-                        <h2 id="current-turn-player" class="player-highlight" style="color: var(--primary); font-size: 2rem;">---</h2>
-                        <div class="input-group" style="margin-top: 1rem; text-align: center;">
-                            <input type="text" id="clue-input" placeholder="Escribe tu pista (1 palabra)..." autocomplete="off" style="text-align: center;">
-                            <p id="clue-error" class="error-text hidden" style="color: #ff4136; margin-top: 0.5rem; font-size: 0.8rem;"></p>
-                        </div>
-                        <button id="submit-clue-btn" class="primary-btn">ENVIAR PISTA</button>
-                        
-                        <div class="clue-list-container" style="margin-top: 2rem; text-align: left;">
-                            <p class="subtitle" style="text-align: center;">PISTAS DADAS (RONDA ACTUAL)</p>
-                            <ul id="clue-list" class="styled-list"></ul>
+                <!-- Free mode -->
+                <div id="free-mode-section" class="panel text-center phase hidden">
+                    <p class="lead">Empieza dando una pista</p>
+                    <p id="starter-name" class="big-name"></p>
+                    <div id="timer-box" class="timer">
+                        <p id="timer-display" class="timer-display" role="timer"></p>
+                        <div class="timer-bar" aria-hidden="true"><span id="timer-fill"></span></div>
+                        <div class="timer-actions">
+                            <button id="timer-toggle" type="button" class="ghost-btn">Pausar</button>
+                            <button id="timer-add" type="button" class="ghost-btn">+1 minuto</button>
                         </div>
                     </div>
-
-                    <!-- Vote Section -->
-                    <div id="vote-section" class="game-phase-section hidden">
-                        <p class="hint">Votación abierta. Elijan al sospechoso.</p>
-                        <p id="vote-error" class="error-text hidden" style="color: #ff4136; margin-top: 0.5rem; font-size: 0.85rem;"></p>
-                        <div id="vote-buttons" class="vote-grid" style="margin-top: 1rem; display: grid; gap: 0.5rem;">
-                            <!-- Populated by JS -->
-                        </div>
-                        <button id="skip-vote-btn" class="pill-utility-btn none" style="margin-top: 1rem; width: 100%; padding: 1rem;">Nadie (Saltar Voto)</button>
-                    </div>
-
-                    <!-- Reveal Section -->
-                    <div id="reveal-section" class="game-phase-section hidden">
-                        <h2 id="reveal-result-title">---</h2>
-                        <p id="reveal-result-desc" class="hint">---</p>
-                        
-                        <div id="impostor-guess-area" class="hidden" style="margin-top: 1.5rem; padding: 1rem; border: 1px solid #ff4136; border-radius: 12px; background: rgba(255, 65, 54, 0.1);">
-                            <p class="subtitle" style="color: #ff4136;">¡ÚLTIMA OPORTUNIDAD!</p>
-                            <p class="hint">El impostor eliminado puede adivinar la palabra secreta para ganar la partida.</p>
-                            <div class="input-group" style="margin-top: 1rem; margin-bottom: 1rem; text-align: center;">
-                                <input type="text" id="impostor-guess-input" placeholder="Palabra secreta..." autocomplete="off" style="text-align: center;">
-                                <p id="guess-error" class="error-text hidden" style="color: #ff4136; margin-top: 0.5rem; font-size: 0.8rem;"></p>
-                            </div>
-                            <button id="submit-guess-btn" class="primary-btn" style="background: #ff4136; color: white;">ADIVINAR</button>
-                            <button id="skip-guess-btn" class="pill-utility-btn none" style="margin-top: 0.5rem; width: 100%;">SALTAR</button>
-                        </div>
-                        
-                        <button id="next-round-btn" class="primary-btn" style="margin-top: 1.5rem;">SIGUIENTE RONDA</button>
-                    </div>
-
+                    <p class="hint">Una pista por persona, después debate abierto. Cuando acuerden a quién acusar, revelen.</p>
+                    <button id="free-mode-reveal-btn" type="button" class="primary-btn">Revelar al impostor</button>
                 </div>
-            </div>
-        </section>
 
-        <!-- Moderator Screen -->
-        <section id="moderator-screen" class="screen">
-            <div class="glass-container text-center">
-                <h2>Panel del Moderador</h2>
-                <p class="subtitle" style="margin-top: 1rem;">Caso a Debatir / Categoría</p>
-                <h3 id="moderator-category" style="color: var(--secondary); font-size: 1.2rem; margin-bottom: 0.5rem;">---</h3>
-                <p class="subtitle">Palabra Secreta:</p>
-                <h1 id="free-secret-word" style="font-size: 2.2rem; background: linear-gradient(to bottom, #fff, var(--primary)); -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 1.5rem;">---</h1>
-                
-                <div class="divider" style="height: 1px; background: var(--glass-border); margin: 1.5rem 0;"></div>
-                
-                <p class="subtitle" style="margin-bottom: 1rem;">Roles Asignados (Mantén el móvil en secreto):</p>
-                <ul id="free-roles-list" class="styled-list" style="text-align: left; max-height: 250px; overflow-y: auto; padding: 0.5rem; margin-bottom: 2rem;">
-                    <!-- Populated by JS -->
-                </ul>
-                
-                <button id="finish-free-game" class="primary-btn">
-                    <i data-lucide="eye" style="margin-right: 8px;"></i> Revelar Resultados
+                <!-- Clues -->
+                <div id="clue-section" class="panel text-center phase hidden">
+                    <p id="clue-progress" class="subtitle"></p>
+                    <p id="current-turn-player" class="big-name">---</p>
+                    <form id="clue-form" class="stack">
+                        <label for="clue-input" class="sr-only">Tu pista, una sola palabra</label>
+                        <input type="text" id="clue-input" placeholder="Tu pista, una sola palabra" maxlength="40" autocomplete="off"
+                            autocapitalize="off" enterkeyhint="send" aria-describedby="clue-error">
+                        <p id="clue-error" class="error-text" role="alert"></p>
+                        <button type="submit" class="primary-btn">Dar pista</button>
+                    </form>
+                    <h3 class="list-title">Pistas dadas</h3>
+                    <ul id="clue-list" class="styled-list"></ul>
+                </div>
+
+                <!-- Vote -->
+                <div id="vote-section" class="panel text-center phase hidden">
+                    <p id="vote-progress" class="subtitle"></p>
+                    <p id="vote-lead" class="lead">Vota</p>
+                    <p id="vote-player" class="big-name"></p>
+                    <div id="vote-buttons" class="vote-grid" role="group" aria-label="Sospechosos"></div>
+                    <button id="confirm-vote-btn" type="button" class="primary-btn">Confirmar voto</button>
+                </div>
+
+                <!-- Reveal -->
+                <div id="reveal-section" class="panel text-center phase hidden">
+                    <h3 id="reveal-result-title" class="big-name" tabindex="-1">---</h3>
+                    <p id="reveal-result-desc" class="lead"></p>
+                    <ul id="tally-list" class="tally"></ul>
+
+                    <div id="impostor-guess-area" class="guess-box hidden">
+                        <h4>Última oportunidad</h4>
+                        <p id="guess-help" class="hint"></p>
+                        <form id="guess-form" class="stack">
+                            <label for="impostor-guess-input" class="sr-only">Palabra secreta</label>
+                            <input type="text" id="impostor-guess-input" placeholder="¿Cuál era la palabra?" autocomplete="off" enterkeyhint="send">
+                            <button type="submit" class="primary-btn danger">Adivinar</button>
+                            <button id="skip-guess-btn" type="button" class="ghost-btn">No lo sé</button>
+                        </form>
+                    </div>
+
+                    <div id="judge-area" class="guess-box hidden">
+                        <p class="hint">Respuesta del impostor</p>
+                        <p id="judge-guess" class="judge-word"></p>
+                        <p class="hint">Palabra secreta</p>
+                        <p id="judge-secret" class="judge-word"></p>
+                        <p>¿El grupo la da por buena?</p>
+                        <div class="two-up">
+                            <button id="judge-yes" type="button" class="ghost-btn">Sí, acertó</button>
+                            <button id="judge-no" type="button" class="ghost-btn">No, falló</button>
+                        </div>
+                    </div>
+
+                    <button id="next-round-btn" type="button" class="primary-btn">Continuar</button>
+                </div>
+
+                <button id="recheck-btn" type="button" class="ghost-btn">
+                    <svg class="icon"><use href="#i-eye" /></svg> Volver a ver una carta
                 </button>
-            </div>
-        </section>
+            </section>
 
-        <!-- End Screen -->
-        <section id="end-screen" class="screen">
-            <div class="glass-container text-center">
-                <p id="end-result-label" class="subtitle">FIN DE LA PARTIDA</p>
-                <h1 id="winner-display">---</h1>
-                <div class="result-details">
-                    <p>La palabra secreta era:</p>
-                    <h2 id="secret-word-display">---</h2>
-                    <div id="impostor-names-display" style="margin-top: 1rem; opacity: 0.7;"></div>
+            <!-- Moderator -->
+            <section id="moderator-screen" class="screen" aria-labelledby="moderator-title">
+                <div class="panel text-center">
+                    <h2 id="moderator-title" tabindex="-1">Panel del moderador</h2>
+                    <p class="hint">Solo para quien modera. Comunica a cada jugador su rol en secreto.</p>
+                    <p id="moderator-category" class="subtitle"></p>
+                    <p id="moderator-word" class="big-name"></p>
+                    <ul id="moderator-roles" class="styled-list"></ul>
+                    <p id="moderator-extra" class="hint"></p>
+                    <button id="moderator-reveal-btn" type="button" class="primary-btn">Terminar y revelar</button>
                 </div>
-                <button onclick="location.reload()" class="primary-btn">
-                    <i data-lucide="rotate-ccw" style="margin-right: 8px;"></i> Nueva Partida
-                </button>
-            </div>
-        </section>
+            </section>
+
+            <!-- End -->
+            <section id="end-screen" class="screen" aria-labelledby="winner-display">
+                <div class="panel text-center">
+                    <p id="end-result-label" class="subtitle"></p>
+                    <h2 id="winner-display" class="big-name" tabindex="-1">---</h2>
+                    <p id="impostor-names-display" class="lead"></p>
+                    <div class="secret-box">
+                        <p class="hint">La palabra secreta era</p>
+                        <p id="secret-word-display" class="secret-word">---</p>
+                        <p id="secret-category" class="subtitle"></p>
+                        <p id="secret-related" class="related"></p>
+                    </div>
+                    <div id="who-won" class="guess-box neutral hidden">
+                        <p>¿Quién ganó esta partida?</p>
+                        <div class="two-up">
+                            <button id="won-crew" type="button" class="ghost-btn">Especialistas</button>
+                            <button id="won-impostor" type="button" class="ghost-btn">Impostor</button>
+                        </div>
+                    </div>
+                    <div id="score-area" class="hidden">
+                        <div class="field-head">
+                            <h3 class="list-title">Marcador</h3>
+                            <div class="mini-actions"><button id="reset-scores" type="button">Reiniciar</button></div>
+                        </div>
+                        <ol id="score-list" class="styled-list"></ol>
+                        <p class="hint">Especialista que gana: 1 punto. Impostor que gana: 2.</p>
+                    </div>
+                </div>
+                <div class="start-bar">
+                    <button id="again-btn" type="button" class="primary-btn">Otra partida</button>
+                    <button id="settings-btn" type="button" class="ghost-btn">Cambiar jugadores o ajustes</button>
+                </div>
+            </section>
+        </main>
     </div>
 
-    <!-- Load Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- Load Engine as a script -->
+    <dialog id="dialog" aria-labelledby="dialog-title">
+        <h2 id="dialog-title"></h2>
+        <p id="dialog-text"></p>
+        <div id="dialog-options" class="stack"></div>
+    </dialog>
+
     <script type="module" src="app.js"></script>
 </body>
 

@@ -1,57 +1,77 @@
-const CACHE_NAME = 'impostor-cache-v1.4';
+const CACHE_NAME = 'impostor-cache-v2.0';
+const NETWORK_TIMEOUT_MS = 3000;
 
 const ASSETS = [
     './',
-    './index.html',
     './style.css',
     './app.js',
     './impostor-word-engine.js',
     './audio-engine.js',
     './favicon.svg',
     './manifest.json',
+    './assets/fonts/outfit.woff2',
+    './assets/fonts/press-start-2p.woff2',
     './impostor_deck_200_v1_1_normalizado.json',
     './medicine_general.json',
     './psychology.json'
 ];
 
 self.addEventListener('install', event => {
-    self.skipWaiting(); // Force new SW to activate immediately
+    self.skipWaiting();
     event.waitUntil(
         caches.open(CACHE_NAME)
-            .then(cache => cache.addAll(ASSETS))
+            .then(cache => cache.addAll(ASSETS.map(url => new Request(url, { cache: 'reload' }))))
     );
 });
 
 self.addEventListener('activate', event => {
     event.waitUntil(
-        caches.keys().then(keys => {
-            return Promise.all(
-                keys.filter(key => key !== CACHE_NAME)
+        caches.keys()
+            // The origin may host other apps (GitHub Pages), so only drop our own caches.
+            .then(keys => Promise.all(
+                keys.filter(key => key.startsWith('impostor-cache-') && key !== CACHE_NAME)
                     .map(key => caches.delete(key))
-            );
-        })
+            ))
+            .then(() => self.clients.claim())
     );
-    self.clients.claim(); // Take control of all open pages immediately
 });
 
-self.addEventListener('fetch', event => {
-    // Network-first for JSON files to get latest data, fallback to cache
-    if (event.request.url.endsWith('.json')) {
-        event.respondWith(
-            fetch(event.request)
-                .then(response => {
-                    const clonedRes = response.clone();
-                    caches.open(CACHE_NAME).then(cache => cache.put(event.request, clonedRes));
-                    return response;
-                })
-                .catch(() => caches.match(event.request))
-        );
-        return;
+async function store(key, response) {
+    if (response.ok && !response.redirected) {
+        const cache = await caches.open(CACHE_NAME);
+        await cache.put(key, response);
     }
+}
 
-    // Cache-first for other assets
-    event.respondWith(
-        caches.match(event.request)
-            .then(response => response || fetch(event.request))
-    );
+// Images and fonts rarely change: serve from cache, fill it on first use.
+async function cacheFirst(event) {
+    const cached = await caches.match(event.request);
+    if (cached) return cached;
+    const response = await fetch(event.request);
+    event.waitUntil(store(event.request, response.clone()));
+    return response;
+}
+
+// Code and decks: latest version when online, cached copy when offline or slow.
+async function networkFirst(event, key) {
+    const network = fetch(event.request).then(response => {
+        event.waitUntil(store(key, response.clone()));
+        return response;
+    });
+    network.catch(() => { }); // handled below; avoids an unhandled rejection after the timeout
+    const cached = await caches.match(key);
+    if (!cached) return network;
+    const timeout = new Promise(resolve => setTimeout(resolve, NETWORK_TIMEOUT_MS, cached));
+    return Promise.race([network.catch(() => cached), timeout]);
+}
+
+self.addEventListener('fetch', event => {
+    const { request } = event;
+    if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+
+    if (/\.(jpg|png|svg|woff2)$/.test(new URL(request.url).pathname)) {
+        event.respondWith(cacheFirst(event));
+    } else {
+        event.respondWith(networkFirst(event, request.mode === 'navigate' ? './' : request));
+    }
 });
