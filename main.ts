@@ -31,7 +31,7 @@ const config: EngineConfig = {
     onlyGuessIfEliminated: true,
 };
 
-const selectedCategories = ["Trastornos", "Neurociencia"];
+const selectedCategories = ["Neurocognitivos", "Neuroanatomía"];
 const difficultyFilter = 3;
 const desiredPlayerCount = 4;
 const desiredImpostorCount = 1;

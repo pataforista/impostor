@@ -88,7 +88,13 @@ export type EngineConfig = {
 
   // Suggested Improvements
   onlyGuessIfEliminated?: boolean; // If true, only the player eliminated in the REVEAL phase can guess
+
+  // If true, REVEAL always waits for finishReveal(), so the UI can show the
+  // vote result before the next round starts or the game ends.
+  pauseOnReveal?: boolean;
 };
+
+export type ClueRejection = "EMPTY" | "NOT_ONE_WORD" | "NO_LETTERS" | "REPEATED" | "SECRET_WORD" | "FORBIDDEN";
 
 export type GameState = {
   phase: Phase;
@@ -128,7 +134,7 @@ export type EngineEvent =
   | { type: "PHASE_CHANGED"; phase: Phase; state: GameState }
   | { type: "TURN_CHANGED"; playerId: Id; state: GameState }
   | { type: "CLUE_ACCEPTED"; entry: ClueEntry; state: GameState }
-  | { type: "CLUE_REJECTED"; reason: string; state: GameState }
+  | { type: "CLUE_REJECTED"; code: ClueRejection; reason: string; state: GameState }
   | { type: "VOTE_CAST"; entry: VoteEntry; state: GameState }
   | { type: "VOTE_REJECTED"; reason: string; state: GameState }
   | { type: "VOTE_RESOLVED"; eliminated: Id | null; tally: Record<string, number>; state: GameState }
@@ -146,7 +152,7 @@ export class ImpostorWordEngine {
   private cardsByPlayer: Record<Id, WordCard> = {};
 
   constructor(cfg: EngineConfig) {
-    if (cfg.impostorCount < 1) throw new Error("impostorCount must be >= 1");
+    if (!Number.isInteger(cfg.impostorCount) || cfg.impostorCount < 1) throw new Error("impostorCount must be >= 1");
     if (cfg.maxRounds < 1) throw new Error("maxRounds must be >= 1");
 
     this.cfg = cfg;
@@ -179,8 +185,9 @@ export class ImpostorWordEngine {
   }) {
     const { players } = params;
     if (players.length < 3) throw new Error("Need at least 3 players");
+    if (new Set(players.map(p => p.id)).size !== players.length) throw new Error("Player ids must be unique");
     const impostorCount = params.impostorCount ?? this.cfg.impostorCount;
-    if (impostorCount < 1) throw new Error("impostorCount must be >= 1");
+    if (!Number.isInteger(impostorCount) || impostorCount < 1) throw new Error("impostorCount must be >= 1");
     if (impostorCount >= players.length) throw new Error("impostorCount must be < players.length");
 
     let wordBank = params.wordBank ?? [];
@@ -252,7 +259,7 @@ export class ImpostorWordEngine {
 
     const validation = this.validateClue(clueRaw, clue);
     if (validation) {
-      this.emit({ type: "CLUE_REJECTED", reason: validation, state: this.getState() });
+      this.emit({ type: "CLUE_REJECTED", code: validation.code, reason: validation.reason, state: this.getState() });
       return;
     }
 
@@ -272,8 +279,19 @@ export class ImpostorWordEngine {
     this.advanceTurnOrMoveToVote();
   }
 
-  /** Optional: impostor attempts to guess the secret word (timing controlled by config). */
-  impostorGuess(playerId: Id, guessRaw: string) {
+  /** True if a guess matches the secret word, tolerating accents, filler words and small typos. */
+  isGuessCorrect(guessRaw: string): boolean {
+    const guess = this.guessTokens(guessRaw);
+    const secret = this.guessTokens(this.state.secret.word);
+    if (!guess.length || guess.length !== secret.length) return this.eqLoose(guessRaw, this.state.secret.word);
+    return guess.every((token, i) => this.similarToken(token, secret[i]!));
+  }
+
+  /**
+   * Optional: impostor attempts to guess the secret word (timing controlled by config).
+   * `acceptedByGroup` lets the table validate an answer the automatic match misses.
+   */
+  impostorGuess(playerId: Id, guessRaw: string, acceptedByGroup: boolean = false) {
     if (!this.cfg.allowImpostorGuess) return;
     this.ensureAlive(playerId, true); // Allow eliminated players if it's their "last chance"
 
@@ -296,18 +314,9 @@ export class ImpostorWordEngine {
 
     pl.hasGuessed = true;
 
-    const guess = guessRaw.trim();
-    const correct = this.eqLoose(guess, this.state.secret.word);
+    const correct = acceptedByGroup || this.isGuessCorrect(guessRaw);
 
-    if (correct) {
-      this.state.winner = "IMPOSTORS";
-      this.endGame();
-    } else if (this.cfg.impostorGuessOutcomeOnWrong === "ELIMINATE_GUESSER") {
-      pl.alive = false;
-      // If that elimination causes crewmate win:
-      this.checkWinConditions();
-    }
-
+    // Announce the guess first so listeners never receive it after GAME_ENDED.
     this.emit({
       type: "IMPOSTOR_GUESS",
       playerId,
@@ -315,6 +324,18 @@ export class ImpostorWordEngine {
       correct,
       state: this.getState(),
     });
+
+    if (correct) {
+      this.state.winner = "IMPOSTORS";
+      this.endGame();
+    } else if (this.cfg.impostorGuessOutcomeOnWrong === "ELIMINATE_GUESSER" && pl.alive) {
+      pl.alive = false;
+      // If that elimination causes crewmate win:
+      this.checkWinConditions();
+      if (!this.state.ended && this.state.phase === "CLUE" && !this.currentTurnId()) {
+        this.advanceTurnOrMoveToVote();
+      }
+    }
   }
 
   /** Cast a vote (target playerId or SKIP). */
@@ -367,7 +388,7 @@ export class ImpostorWordEngine {
       this.state.eliminatedThisRound = null;
       this.emit({ type: "VOTE_RESOLVED", eliminated: null, tally, state: this.getState() });
       this.setPhase("REVEAL");
-      this.afterRevealAdvance();
+      this.advanceUnlessPaused();
       return;
     }
 
@@ -382,7 +403,7 @@ export class ImpostorWordEngine {
       this.state.eliminatedThisRound = null;
       this.emit({ type: "VOTE_RESOLVED", eliminated: null, tally, state: this.getState() });
       this.setPhase("REVEAL");
-      this.afterRevealAdvance();
+      this.advanceUnlessPaused();
       return;
     }
 
@@ -401,21 +422,14 @@ export class ImpostorWordEngine {
 
     this.setPhase("REVEAL");
 
-    // If not guessing now, advance. If onlyGuessIfEliminated is on, we wait for a guess or manual advance?
-    // Usually in games with "last guess", the REVEAL phase stays until the guess is made or skipped.
-    // Let's keep afterRevealAdvance() but maybe make it conditional if guess is possible.
-    if (!this.cfg.allowImpostorGuess || this.cfg.impostorGuessTiming !== "AFTER_ELIMINATION_REVEAL") {
-      this.afterRevealAdvance();
-    } else {
-      // In REVEAL phase, if impostor can guess, we wait for 'resolveReveal' call?
-      // Or we just check if someone IS an impostor and was eliminated.
-      const elim = this.state.players.find(p => p.id === this.state.eliminatedThisRound);
-      if (elim && elim.role === "IMPOSTOR" && !elim.hasGuessed) {
-        // Wait for guess
-      } else {
-        this.afterRevealAdvance();
-      }
-    }
+    // Stay in REVEAL while an eliminated impostor still has a last guess.
+    const elim = this.state.players.find(p => p.id === eliminatedId);
+    const canGuess =
+      this.cfg.allowImpostorGuess &&
+      this.cfg.impostorGuessTiming === "AFTER_ELIMINATION_REVEAL" &&
+      elim?.role === "IMPOSTOR" &&
+      !elim.hasGuessed;
+    if (!canGuess) this.advanceUnlessPaused();
   }
 
   /** Manually advance from REVEAL to next round/end if we were waiting for a guess. */
@@ -427,6 +441,10 @@ export class ImpostorWordEngine {
   // --------------------
   // Internals
   // --------------------
+
+  private advanceUnlessPaused() {
+    if (!this.cfg.pauseOnReveal) this.afterRevealAdvance();
+  }
 
   private afterRevealAdvance() {
     // Check wins after elimination
@@ -477,16 +495,19 @@ export class ImpostorWordEngine {
   }
 
   endGame() {
+    if (this.state.ended) return;
     this.state.phase = "END";
     this.state.ended = true;
     this.emit({ type: "GAME_ENDED", winner: this.state.winner, state: this.getState() });
   }
 
   private advanceTurnOrMoveToVote() {
-    const aliveOrder = this.state.turnOrder.filter(id => this.isAlive(id));
-    const nextIndex = this.state.currentTurnIndex + 1;
+    // Next alive player without a clue; robust to eliminations mid-phase.
+    const nextIndex = this.state.turnOrder.findIndex(
+      id => this.isAlive(id) && !this.state.cluesThisRound.some(c => c.playerId === id),
+    );
 
-    if (nextIndex >= aliveOrder.length) {
+    if (nextIndex === -1) {
       // all alive gave clue
       this.setPhase("VOTE");
       return;
@@ -496,9 +517,13 @@ export class ImpostorWordEngine {
     this.emitTurn();
   }
 
+  private currentTurnId(): Id | undefined {
+    const id = this.state.turnOrder[this.state.currentTurnIndex];
+    return id !== undefined && this.isAlive(id) ? id : undefined;
+  }
+
   private emitTurn() {
-    const aliveOrder = this.state.turnOrder.filter(id => this.isAlive(id));
-    const pid = aliveOrder[this.state.currentTurnIndex];
+    const pid = this.currentTurnId();
     if (!pid) return; // edge case: game ended
     this.emit({ type: "TURN_CHANGED", playerId: pid, state: this.getState() });
   }
@@ -528,9 +553,7 @@ export class ImpostorWordEngine {
   }
 
   private ensureTurn(playerId: Id) {
-    const aliveOrder = this.state.turnOrder.filter(id => this.isAlive(id));
-    const expected = aliveOrder[this.state.currentTurnIndex];
-    if (playerId !== expected) throw new Error("Not this player's turn");
+    if (playerId !== this.currentTurnId()) throw new Error("Not this player's turn");
   }
 
   private normalizeClue(clueRaw: string) {
@@ -545,31 +568,66 @@ export class ImpostorWordEngine {
     return category.trim().toLowerCase();
   }
 
-  private validateClue(raw: string, normalized: string): string | null {
-    if (!raw || !raw.trim()) return "Empty clue";
+  private validateClue(raw: string, normalized: string): { code: ClueRejection; reason: string } | null {
+    if (!raw || !raw.trim()) return { code: "EMPTY", reason: "Empty clue" };
 
     // enforce one-word rule (token-based)
     if (this.cfg.enforceOneWord) {
       // Accept letters/numbers with accents, hyphens; reject spaces beyond one token.
       const trimmed = raw.trim();
-      if (/\s/.test(trimmed)) return "Clue must be a single word (no spaces)";
-      if (!/[A-Za-zÀ-ÿ0-9]/.test(trimmed)) return "Clue must contain letters or numbers";
+      if (/\s/.test(trimmed)) return { code: "NOT_ONE_WORD", reason: "Clue must be a single word (no spaces)" };
+      if (!/[\p{L}\p{N}]/u.test(trimmed)) return { code: "NO_LETTERS", reason: "Clue must contain letters or numbers" };
     }
 
-    // no repeat rule
-    if (this.cfg.forbidRepeatedClues) {
-      if (this.state.usedClueSet[normalized]) return "Clue already used";
+    // no repeat rule (own keys only: a clue like "constructor" is legitimate)
+    if (this.cfg.forbidRepeatedClues && Object.hasOwn(this.state.usedClueSet, normalized)) {
+      return { code: "REPEATED", reason: "Clue already used" };
     }
 
-    // forbid exact secret word for crewmates
-    if (this.eqLoose(normalized, this.state.secret.word)) return "Cannot say the secret word";
+    // forbid the secret word, and any significant word inside a multi-word secret
+    if (
+      this.eqLoose(normalized, this.state.secret.word) ||
+      this.tokens(this.state.secret.word).some(t => t.length >= 4 && this.eqLoose(normalized, t))
+    ) {
+      return { code: "SECRET_WORD", reason: "Cannot say the secret word" };
+    }
 
     // forbid words in the forbidden list
     if (this.state.forbiddenWords.some(fw => this.eqLoose(normalized, fw))) {
-      return "That clue is a forbidden word for this card";
+      return { code: "FORBIDDEN", reason: "That clue is a forbidden word for this card" };
     }
 
     return null;
+  }
+
+  private tokens(text: string): string[] {
+    return text
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter(Boolean);
+  }
+
+  /** Words that matter in a guess: drops parentheticals, articles and "trastorno". */
+  private guessTokens(text: string): string[] {
+    const filler = new Set(["trastorno", "trastornos", "sindrome", "enfermedad", "de", "del", "la", "el", "los", "las", "por", "a", "al", "y", "en"]);
+    return this.tokens(text.replace(/\([^)]*\)/g, " ")).filter(t => !filler.has(t));
+  }
+
+  /** Same token, or one typo apart when the word is long enough for that to be safe. */
+  private similarToken(a: string, b: string): boolean {
+    if (a === b) return true;
+    if (Math.min(a.length, b.length) < 6 || Math.abs(a.length - b.length) > 1) return false;
+    let start = 0;
+    while (start < a.length && a[start] === b[start]) start++;
+    let end = 0;
+    while (end < Math.min(a.length, b.length) - start && a[a.length - 1 - end] === b[b.length - 1 - end]) end++;
+    const restA = a.length - start - end;
+    const restB = b.length - start - end;
+    if (Math.max(restA, restB) <= 1) return true;
+    // adjacent letters swapped
+    return restA === 2 && restB === 2 && a[start] === b[start + 1] && a[start + 1] === b[start];
   }
 
   private eqLoose(a: string, b: string) {

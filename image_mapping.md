@@ -28,5 +28,4 @@ To ensure the game motor can load images for each category, please place `.jpg` 
 | Urgencias | `urgencias.jpg` |
 | Neuroanatomía | `neuroanatomia.jpg` |
 
-> [!TIP]
-> Use `.jpg` as the default extension. If using `.png`, make sure to update the `bg_path` logic in the UI if you implement specific loading logic.
+Each image also needs a 72x72 copy with the same name in `assets/categories/thumbs/`, and its name (without extension) must be listed in `CATEGORY_IMAGES` in `app.js`. Only `.jpg` is supported; keep the full image at 960 px wide or less.

@@ -4,10 +4,10 @@ export class RetroAudioEngine {
         this.enabled = true;
     }
 
+    // Must run inside a user gesture; browsers block audio otherwise.
     init() {
-        if (!this.ctx) {
-            this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-        }
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!this.ctx && Ctx) this.ctx = new Ctx();
     }
 
     toggle(state) {
@@ -15,7 +15,9 @@ export class RetroAudioEngine {
     }
 
     play(type) {
-        if (!this.enabled || !this.ctx) return;
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
         if (this.ctx.state === 'suspended') this.ctx.resume();
 
         const osc = this.ctx.createOscillator();
@@ -55,6 +57,27 @@ export class RetroAudioEngine {
                 gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
                 osc.start(now);
                 osc.stop(now + 0.5);
+                break;
+            case 'error':
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(160, now);
+                osc.frequency.setValueAtTime(110, now + 0.12);
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+                break;
+            case 'alarm':
+                osc.type = 'square';
+                for (let i = 0; i < 4; i++) {
+                    osc.frequency.setValueAtTime(880, now + i * 0.3);
+                    osc.frequency.setValueAtTime(660, now + i * 0.3 + 0.15);
+                }
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.setValueAtTime(0.12, now + 1);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 1.2);
+                osc.start(now);
+                osc.stop(now + 1.2);
                 break;
             case 'transition':
                 osc.type = 'sine';

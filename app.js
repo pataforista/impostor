@@ -1,858 +1,891 @@
 import { ImpostorWordEngine } from "./impostor-word-engine.js";
 import { RetroAudioEngine } from "./audio-engine.js";
 
-// Helper to prevent XSS by escaping HTML special characters
-function escapeHTML(str) {
-    if (typeof str !== 'string') return '';
-    return str.replace(/[&<>"']/g, function(m) {
-        switch (m) {
-            case '&': return '&amp;';
-            case '<': return '&lt;';
-            case '>': return '&gt;';
-            case '"': return '&quot;';
-            case "'": return '&#039;';
-            default: return m;
-        }
-    });
-}
+const $ = id => document.getElementById(id);
 
-// DOM Elements
-const screens = {
-    intro: document.getElementById('intro-screen'),
-    setup: document.getElementById('setup-screen'),
-    distribution: document.getElementById('distribution-screen'),
-    game: document.getElementById('game-screen'),
-    moderator: document.getElementById('moderator-screen'),
-    end: document.getElementById('end-screen')
+const DECKS = [
+    { file: 'impostor_deck_200_v1_1_normalizado.json', domain: 'Psiquiatría' },
+    { file: 'medicine_general.json', domain: 'Medicina general' },
+    { file: 'psychology.json', domain: 'Psicología' }
+];
+const CATEGORY_IMAGES = new Set([
+    'alimentacion_e_ingesta', 'ansiedad', 'bipolares', 'depresivos', 'disforia_de_genero', 'disfunciones_sexuales',
+    'disociativos', 'disruptivos_e_impulsos', 'eliminacion', 'neuroanatomia', 'neurocognitivos', 'neurodesarrollo',
+    'parafilicos', 'personalidad', 'psicofarmacologia', 'psicoticos', 'semiologia', 'somaticos_y_relacionados',
+    'sueno_vigilia', 'sustancias_y_adictivos', 'toc_y_relacionados', 'trauma_y_estres', 'urgencias'
+]);
+const CLUE_ERRORS = {
+    EMPTY: 'Escribe una pista.',
+    NOT_ONE_WORD: 'La pista debe ser una sola palabra.',
+    NO_LETTERS: 'La pista necesita letras o números.',
+    REPEATED: 'Esa pista ya se usó. Busca otra.',
+    // Same text for both: telling them apart would confirm the word to the impostor.
+    SECRET_WORD: 'Esa palabra no está permitida. Prueba con otra.',
+    FORBIDDEN: 'Esa palabra no está permitida. Prueba con otra.'
+};
+const MIN_PLAYERS = 3;
+const MAX_PLAYERS = 20;
+const MAX_ROUNDS = 3;
+const FLIP_MS = 450;
+
+// ---------- Storage (may be blocked in private browsing) ----------
+const store = {
+    get(key, fallback) {
+        try {
+            const value = JSON.parse(localStorage.getItem(`impostor-${key}`));
+            return value ?? fallback;
+        } catch { return fallback; }
+    },
+    set(key, value) {
+        try { localStorage.setItem(`impostor-${key}`, JSON.stringify(value)); } catch { /* not persisted */ }
+    }
 };
 
+// ---------- State ----------
 const audio = new RetroAudioEngine();
-const themeSelector = document.getElementById('theme-selector');
-const toggleSoundBtn = document.getElementById('toggle-sound');
-const shiftStatus = document.getElementById('shift-status');
-const goToSetupBtn = document.getElementById('go-to-setup-btn');
-
-// Moderator Elements
-const moderatorCategory = document.getElementById('moderator-category');
-const freeSecretWord = document.getElementById('free-secret-word');
-const freeRolesList = document.getElementById('free-roles-list');
-const finishFreeGameBtn = document.getElementById('finish-free-game');
-
-const categoryPillsContainer = document.getElementById('category-pills');
-const selectAllBtn = document.getElementById('select-all-cats');
-const selectNoneBtn = document.getElementById('select-none-cats');
-const playerInput = document.getElementById('player-names');
-const impostorInput = document.getElementById('impostor-count');
-const difficultyInput = document.getElementById('difficulty');
-const startBtn = document.getElementById('start-game-btn');
-
-// Distribution Elements
-const targetPlayerName = document.getElementById('target-player-name');
-const distributionPrompt = document.getElementById('distribution-prompt');
-const revealCardArea = document.getElementById('reveal-card-area');
-const readyToSeeBtn = document.getElementById('ready-to-see-btn');
-const confirmSeenBtn = document.getElementById('confirm-seen-btn');
-const cardContent = document.getElementById('card-content');
-const holoWrapper = document.getElementById('holo-card-wrapper');
-
-// Game Elements
-const gameCategoryName = document.getElementById('game-category-name');
-const categoryBanner = document.getElementById('category-bg');
-const domainPillsContainer = document.getElementById('domain-pills');
-
-const gamePhaseTag = document.getElementById('game-phase-tag');
-const gameRoundTag = document.getElementById('game-round-tag');
-const clueSection = document.getElementById('clue-section');
-const voteSection = document.getElementById('vote-section');
-const revealSection = document.getElementById('reveal-section');
-const freeModeSection = document.getElementById('free-mode-section');
-const freeModeRevealBtn = document.getElementById('free-mode-reveal-btn');
-
-const currentTurnPlayer = document.getElementById('current-turn-player');
-const clueInput = document.getElementById('clue-input');
-const clueError = document.getElementById('clue-error');
-const submitClueBtn = document.getElementById('submit-clue-btn');
-const clueList = document.getElementById('clue-list');
-
-const voteButtons = document.getElementById('vote-buttons');
-const skipVoteBtn = document.getElementById('skip-vote-btn');
-
-const revealResultTitle = document.getElementById('reveal-result-title');
-const revealResultDesc = document.getElementById('reveal-result-desc');
-const impostorGuessArea = document.getElementById('impostor-guess-area');
-const impostorGuessInput = document.getElementById('impostor-guess-input');
-const guessError = document.getElementById('guess-error');
-const submitGuessBtn = document.getElementById('submit-guess-btn');
-const skipGuessBtn = document.getElementById('skip-guess-btn');
-const nextRoundBtn = document.getElementById('next-round-btn');
-
-// Engine Initialization
-let engine;
+const saved = store.get('settings', {});
+const settings = {
+    players: Array.isArray(saved.players) ? saved.players.filter(n => typeof n === 'string') : ['Ana', 'Luis', 'Carlos', 'Marta'],
+    mode: saved.mode ?? 'free',
+    impostors: saved.impostors ?? 1,
+    difficulty: saved.difficulty ?? 1,
+    hint: saved.hint ?? 'category',
+    timer: saved.timer ?? 5
+};
+const excluded = new Set(store.get('excluded', []));
+let scores = store.get('scores', {});
 let allCards = [];
-let distributionIndex = 0;
-let gamesPlayedInShift = 0;
-let isFreeMode = false;
+let engine = null;
+let game = null; // per-game UI data: { mode, card, hint, clues, ... }
+let gamesPlayed = 0;
 
-// Helper: Normalize String for filenames
-function normalizeForFilename(str) {
-    return str.toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^\w]+/g, "_")
-        .replace(/_+/g, "_")
-        .replace(/^_+|_+$/g, "");
+const saveSettings = () => store.set('settings', settings);
+
+// ---------- Helpers ----------
+function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+}
+const show = (node, visible) => node.classList.toggle('hidden', !visible);
+const slug = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\w]+/g, '_').replace(/^_+|_+$/g, '');
+const listNames = names => new Intl.ListFormat('es', { type: 'conjunction' }).format(names);
+const pick = list => list[Math.floor(Math.random() * list.length)];
+const breakable = text => text.replaceAll('/', '/\u200b'); // allow a line break after a slash
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+function feedback(sound = 'click', vibration = 10) {
+    audio.play(sound);
+    navigator.vibrate?.(vibration);
 }
 
-function getCategoryImagePath(category) {
-    const filename = normalizeForFilename(category);
-    return `assets/categories/${filename}.jpg`;
+function switchScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === `${id}-screen`));
+    document.body.dataset.screen = id;
+    window.scrollTo(0, 0);
+    focusHeading($(`${id}-screen`));
 }
 
-function updateBackground(category) {
-    const bgOverlay = document.querySelector('.bg-overlay');
-    if (!bgOverlay) return;
-    const filename = normalizeForFilename(category);
-    const img = new Image();
-    const path = `assets/categories/${filename}.jpg`;
-    img.onload = () => {
-        bgOverlay.style.backgroundImage = `url('${path}')`;
-        bgOverlay.style.opacity = '0.3';
-    };
-    img.onerror = () => {
-        bgOverlay.style.backgroundImage = 'radial-gradient(circle at 50% 50%, rgba(198, 120, 255, 0.15), transparent 80%)';
-        bgOverlay.style.opacity = '0.5';
-    };
-    img.src = path;
+function focusHeading(root) {
+    root.querySelector('[tabindex="-1"]')?.focus({ preventScroll: true });
 }
 
-function clearBackground() {
-    const bgOverlay = document.querySelector('.bg-overlay');
-    if (!bgOverlay) return;
-    bgOverlay.style.opacity = '0';
+function setBackground(category) {
+    const overlay = document.querySelector('.bg-overlay');
+    const name = category && slug(category);
+    const known = CATEGORY_IMAGES.has(name);
+    if (known) overlay.style.backgroundImage = `url('assets/categories/${name}.jpg')`;
+    overlay.classList.toggle('visible', known);
 }
 
-function applyCategoryPreview(pill, category) {
-    const imagePath = getCategoryImagePath(category);
-    const img = new Image();
-    img.onload = () => {
-        pill.style.setProperty('--pill-image', `url('${imagePath}')`);
-        pill.classList.add('has-image');
-    };
-    img.onerror = () => {
-        pill.classList.add('no-image');
-    };
-    img.src = imagePath;
-}
-
-// Numeric Stepper Logic
-document.querySelectorAll('.step-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-        const targetId = btn.dataset.target;
-        const input = document.getElementById(targetId);
-        if (!input) return;
-
-        let val = parseInt(input.value) || 0;
-        if (btn.classList.contains('plus')) {
-            val++;
-        } else {
-            val--;
-        }
-
-        // Bounds check
-        const min = parseInt(input.min);
-        const max = parseInt(input.max);
-        if (!isNaN(min) && val < min) val = min;
-        if (!isNaN(max) && val > max) val = max;
-
-        input.value = val;
-        triggerHaptic('light');
-        audio.play('click');
-
-        // Trigger background update if difficulty changes (optional, but consistent)
-        if (targetId === 'difficulty') {
-            // Optional: visual feedback for difficulty
-        }
+/** Small modal. Resolves with the chosen option's value, or null if dismissed. */
+function ask(title, text, options) {
+    const dialog = $('dialog');
+    $('dialog-title').textContent = title;
+    $('dialog-text').textContent = text;
+    show($('dialog-text'), Boolean(text));
+    return new Promise(resolve => {
+        let result = null;
+        $('dialog-options').replaceChildren(...options.map(({ label, value, primary }) => {
+            const btn = el('button', primary ? 'primary-btn' : 'ghost-btn', label);
+            btn.type = 'button';
+            btn.onclick = () => { result = value; feedback(); dialog.close(); };
+            return btn;
+        }));
+        dialog.onclose = () => resolve(result);
+        dialog.showModal();
     });
-});
+}
+const confirmAction = (title, text, yes, no = 'Cancelar') =>
+    ask(title, text, [{ label: yes, value: true, primary: true }, { label: no, value: null }]);
 
-function updateSoundIcon() {
-    const icon = toggleSoundBtn.querySelector('i');
-    if (icon) {
-        icon.setAttribute('data-lucide', audio.enabled ? 'volume-2' : 'volume-x');
-        lucide.createIcons();
-    }
+// Keep the screen on while a game is running.
+let wakeLock = null;
+async function updateWakeLock() {
+    try {
+        if (game && document.visibilityState === 'visible') wakeLock ??= await navigator.wakeLock?.request('screen');
+        else { await wakeLock?.release(); wakeLock = null; }
+    } catch { wakeLock = null; }
+}
+
+// ---------- Preferences ----------
+function applyTheme(theme) {
+    document.body.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.body).getPropertyValue('--background').trim();
+}
+
+function renderSound() {
+    $('sound-icon').setAttribute('href', audio.enabled ? '#i-volume-2' : '#i-volume-x');
+    $('toggle-sound').setAttribute('aria-pressed', String(audio.enabled));
 }
 
 function loadPreferences() {
-    // Theme
-    const savedTheme = localStorage.getItem('impostor-theme') || 'default';
-    themeSelector.value = savedTheme;
-    document.body.setAttribute('data-theme', savedTheme);
+    const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
+    const select = $('theme-selector');
+    select.value = read('impostor-theme') ?? 'default';
+    if (!select.value) select.value = 'default';
+    applyTheme(select.value);
+    audio.enabled = read('impostor-sound-enabled') !== 'false';
+    renderSound();
 
-    // Sound
-    const savedSound = localStorage.getItem('impostor-sound-enabled');
-    if (savedSound !== null) {
-        audio.enabled = savedSound === 'true';
-    } else {
-        audio.enabled = true; // default
-    }
-    updateSoundIcon();
-
-    // Game Mode
-    const savedMode = localStorage.getItem('impostor-game-mode') || 'free';
-    const modeRadio = document.querySelector(`input[name="game-mode"][value="${savedMode}"]`);
-    if (modeRadio) modeRadio.checked = true;
-}
-
-// 1. Load Dataset & Populate Categories
-async function init() {
-    loadPreferences();
-    audio.init();
-    if(domainPillsContainer) domainPillsContainer.innerHTML = '<div class="loading-text">Cargando dominios...</div>';
-    if(categoryPillsContainer) categoryPillsContainer.innerHTML = '<div class="loading-text">Cargando categorías...</div>';
-
-    try {
-        const domains = [
-            { file: 'impostor_deck_200_v1_1_normalizado.json', domain: 'Psiquiatría' },
-            { file: 'medicine_general.json', domain: 'Medicina General' },
-            { file: 'psychology.json', domain: 'Psicología' }
-        ];
-
-        allCards = [];
-        for (const d of domains) {
-            try {
-                const res = await fetch(d.file);
-                if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-                const data = await res.json();
-                data.cards.forEach(c => {
-                    c.domain = d.domain;
-                    allCards.push(c);
-                });
-            } catch (err) {
-                console.warn(`Failed to load dataset: ${d.file}`, err);
-            }
-        }
-        
-        if (allCards.length === 0) {
-            alert("No se pudo cargar ninguna carta. Comprueba tu conexión.");
-            return;
-        }
-        
-        const uniqueDomains = [...new Set(allCards.map(c => c.domain))].sort();
-        if(domainPillsContainer) domainPillsContainer.innerHTML = '';
-        uniqueDomains.forEach(dom => {
-            const pill = document.createElement('div');
-            pill.className = 'category-pill active no-image';
-            pill.setAttribute('tabindex', '0');
-            pill.setAttribute('role', 'checkbox');
-            pill.setAttribute('aria-checked', 'true');
-            const label = document.createElement('span');
-            label.className = 'pill-label';
-            label.textContent = dom;
-            pill.appendChild(label);
-            pill.dataset.domain = dom;
-            pill.addEventListener('click', () => {
-                pill.classList.toggle('active');
-                pill.setAttribute('aria-checked', pill.classList.contains('active') ? 'true' : 'false');
-                triggerHaptic('light');
-                audio.play('click');
-                updateCategoryPills();
-            });
-            pill.addEventListener('keydown', (e) => {
-                if (e.key === ' ' || e.key === 'Enter') {
-                    e.preventDefault();
-                    pill.click();
-                }
-            });
-            if(domainPillsContainer) domainPillsContainer.appendChild(pill);
-        });
-
-        updateCategoryPills();
-    } catch (e) {
-        console.error("Failed to load dataset", e);
-    }
-}
-
-function updateCategoryPills() {
-    if(!categoryPillsContainer) return;
-    const selectedDomains = Array.from(document.querySelectorAll('#domain-pills .category-pill.active')).map(p => p.dataset.domain);
-    const filteredCards = allCards.filter(c => selectedDomains.includes(c.domain));
-    const categories = [...new Set(filteredCards.map(c => c.categoria))].sort();
-    
-    categoryPillsContainer.innerHTML = '';
-    categories.forEach(cat => {
-        const pill = document.createElement('div');
-        pill.className = 'category-pill active'; 
-        pill.setAttribute('tabindex', '0');
-        pill.setAttribute('role', 'checkbox');
-        pill.setAttribute('aria-checked', 'true');
-        const label = document.createElement('span');
-        label.className = 'pill-label';
-        label.textContent = cat;
-        pill.appendChild(label);
-        pill.dataset.category = cat;
-        pill.addEventListener('click', () => {
-            pill.classList.toggle('active');
-            pill.setAttribute('aria-checked', pill.classList.contains('active') ? 'true' : 'false');
-            triggerHaptic('light');
-            audio.play('click');
-            if (pill.classList.contains('active')) {
-                updateBackground(cat);
-            }
-        });
-        pill.addEventListener('keydown', (e) => {
-            if (e.key === ' ' || e.key === 'Enter') {
-                e.preventDefault();
-                pill.click();
-            }
-        });
-        pill.addEventListener('mouseenter', () => {
-            updateBackground(cat);
-        });
-        applyCategoryPreview(pill, cat);
-        categoryPillsContainer.appendChild(pill);
-    });
-}
-
-goToSetupBtn.addEventListener('click', () => {
-    switchScreen('setup');
-});
-
-selectAllBtn.addEventListener('click', (e) => {
-    e.preventDefault();
-    document.querySelectorAll('.category-pill').forEach(p => {
-        p.classList.add('active');
-        p.setAttribute('aria-checked', 'true');
-    });
-});
-
-selectNoneBtn.addEventListener('click', (e) => {
-    e.preventDefault();
-    document.querySelectorAll('.category-pill').forEach(p => {
-        p.classList.remove('active');
-        p.setAttribute('aria-checked', 'false');
-    });
-});
-
-themeSelector.addEventListener('change', (e) => {
-    document.body.setAttribute('data-theme', e.target.value);
-    audio.play('click');
-    localStorage.setItem('impostor-theme', e.target.value);
-});
-
-toggleSoundBtn.addEventListener('click', () => {
-    audio.toggle();
-    audio.init();
-    updateSoundIcon();
-    localStorage.setItem('impostor-sound-enabled', audio.enabled);
-});
-
-// Save mode on radio select change
-document.querySelectorAll('input[name="game-mode"]').forEach(radio => {
-    radio.addEventListener('change', (e) => {
-        localStorage.setItem('impostor-game-mode', e.target.value);
-    });
-});
-
-// 2. Start Game Logic
-startBtn.addEventListener('click', () => {
-    audio.play('transition');
-    shiftStatus.classList.remove('hidden');
-    const playerNames = playerInput.value.split(',').map(n => n.trim()).filter(n => n);
-    if (playerNames.length < 3) return alert("¡Atención! Se necesitan al menos 3 jugadores para una partida épica.");
-
-    const uniqueNames = new Set(playerNames);
-    if (uniqueNames.size !== playerNames.length) {
-        return alert("¡Atención! Todos los jugadores deben tener nombres únicos.");
-    }
-
-    const players = playerNames.map((name, i) => ({ id: i.toString(), name }));
-    const impostorCount = parseInt(impostorInput.value);
-    const difficulty = parseInt(difficultyInput.value);
-    const selectedCats = Array.from(document.querySelectorAll('#category-pills .category-pill.active')).map(p => p.dataset.category);
-
-    const selectedModeNode = document.querySelector('input[name="game-mode"]:checked');
-    isFreeMode = selectedModeNode ? selectedModeNode.value === 'free' : false;
-
-    const wordBank = allCards
-        .filter(card => selectedCats.includes(card.categoria) && card.dificultad <= difficulty)
-        .map(card => ({
-            word: card.palabra_secreta,
-            category: card.categoria,
-            forbidden: card.prohibidas
+    for (const [name, key] of [['game-mode', 'mode'], ['difficulty', 'difficulty'], ['hint', 'hint'], ['timer', 'timer']]) {
+        const radios = [...document.querySelectorAll(`input[name="${name}"]`)];
+        const match = radios.find(r => r.value === String(settings[key]));
+        if (match) match.checked = true;
+        else settings[key] = radios.find(r => r.checked).value;
+        radios.forEach(radio => radio.addEventListener('change', () => {
+            settings[key] = key === 'difficulty' || key === 'timer' ? Number(radio.value) : radio.value;
+            saveSettings();
+            feedback();
+            renderSetup();
         }));
-
-    if (wordBank.length === 0) {
-        return alert("No hay cartas disponibles con estos filtros. Cambia la dificultad o categorías.");
     }
+    settings.difficulty = Number(settings.difficulty);
+    settings.timer = Number(settings.timer);
+}
 
-    const defaultConfig = {
-        impostorCount,
-        maxRounds: 3,
-        seed: Date.now(),
+$('theme-selector').addEventListener('change', e => {
+    applyTheme(e.target.value);
+    try { localStorage.setItem('impostor-theme', e.target.value); } catch { /* not persisted */ }
+    feedback();
+});
+
+$('toggle-sound').addEventListener('click', () => {
+    audio.toggle();
+    try { localStorage.setItem('impostor-sound-enabled', String(audio.enabled)); } catch { /* not persisted */ }
+    renderSound();
+    feedback();
+});
+
+// ---------- Setup: players ----------
+// Keep impostors a strict minority, otherwise they would win by parity after one vote.
+const maxImpostors = () => Math.max(1, Math.floor((settings.players.length - 1) / 2));
+
+function renderPlayers() {
+    $('player-list').replaceChildren(...settings.players.map((name, i) => {
+        const li = el('li', '', name);
+        const btn = el('button', '', '×');
+        btn.type = 'button';
+        btn.setAttribute('aria-label', `Quitar a ${name}`);
+        btn.onclick = () => {
+            settings.players.splice(i, 1);
+            saveSettings();
+            feedback();
+            $('player-error').textContent = '';
+            renderSetup();
+            $('player-input').focus({ preventScroll: true });
+        };
+        li.append(btn);
+        return li;
+    }));
+    $('player-count').textContent = plural(settings.players.length, 'jugador', 'jugadores');
+}
+
+/** Adds the typed names (commas allowed). Returns false if something was rejected. */
+function addPlayers() {
+    const input = $('player-input');
+    const names = input.value.split(',').map(n => n.trim().replace(/\s+/g, ' ').slice(0, 20)).filter(Boolean);
+    const rejected = [];
+    let error = '';
+    for (const name of names) {
+        const key = name.toLocaleLowerCase('es');
+        if (settings.players.length >= MAX_PLAYERS) { error = `Máximo ${MAX_PLAYERS} jugadores.`; rejected.push(name); }
+        else if (settings.players.some(p => p.toLocaleLowerCase('es') === key)) { error = `Ya hay alguien llamado ${name}. Usa otro nombre.`; rejected.push(name); }
+        else settings.players.push(name);
+    }
+    input.value = rejected.join(', ');
+    $('player-error').textContent = error;
+    saveSettings();
+    renderSetup();
+    return !error;
+}
+
+$('player-form').addEventListener('submit', e => {
+    e.preventDefault();
+    if (addPlayers()) feedback(); else feedback('error', 40);
+});
+
+for (const [id, step] of [['impostor-minus', -1], ['impostor-plus', 1]]) {
+    $(id).addEventListener('click', () => {
+        settings.impostors += step;
+        saveSettings();
+        feedback();
+        renderSetup();
+    });
+}
+
+// ---------- Setup: categories ----------
+const availableCards = () => allCards.filter(c => c.dificultad <= settings.difficulty && !excluded.has(c.categoria));
+
+function buildDomainList() {
+    $('domain-list').replaceChildren(...[...new Set(allCards.map(c => c.domain))].map((domain, i) => {
+        const details = el('details', 'domain');
+        const summary = el('summary');
+        summary.append(el('span', 'domain-name', domain), el('span', 'domain-count'));
+        const chips = el('div', 'chips');
+        const cats = [...new Set(allCards.filter(c => c.domain === domain).map(c => c.categoria))].sort((a, b) => a.localeCompare(b, 'es'));
+
+        const all = el('button', 'chip toggle-all');
+        all.type = 'button';
+        all.onclick = () => {
+            const anyOff = cats.some(c => excluded.has(c));
+            cats.forEach(c => anyOff ? excluded.delete(c) : excluded.add(c));
+            categoriesChanged();
+        };
+        chips.append(all);
+
+        for (const cat of cats) {
+            const chip = el('button', 'chip');
+            chip.type = 'button';
+            chip.dataset.category = cat;
+            if (CATEGORY_IMAGES.has(slug(cat))) {
+                const img = el('img');
+                Object.assign(img, { src: `assets/categories/thumbs/${slug(cat)}.jpg`, alt: '', width: 28, height: 28, loading: 'lazy' });
+                chip.append(img);
+            }
+            chip.append(el('span', '', cat), el('span', 'chip-count'));
+            chip.onclick = () => {
+                if (!excluded.delete(cat)) excluded.add(cat);
+                categoriesChanged();
+            };
+            chips.append(chip);
+        }
+        details.append(summary, chips);
+        details.dataset.domain = domain;
+        details.id = `domain-${i}`;
+        return details;
+    }));
+}
+
+function categoriesChanged() {
+    store.set('excluded', [...excluded]);
+    feedback();
+    renderSetup();
+}
+
+$('select-all-cats').addEventListener('click', () => { excluded.clear(); categoriesChanged(); });
+$('select-none-cats').addEventListener('click', () => { allCards.forEach(c => excluded.add(c.categoria)); categoriesChanged(); });
+
+function renderCategories() {
+    document.querySelectorAll('.domain').forEach(details => {
+        const cards = allCards.filter(c => c.domain === details.dataset.domain && c.dificultad <= settings.difficulty);
+        const active = cards.filter(c => !excluded.has(c.categoria)).length;
+        details.querySelector('.domain-count').textContent = `${active} de ${plural(cards.length, 'carta', 'cartas')}`;
+        const chips = [...details.querySelectorAll('.chip[data-category]')];
+        chips.forEach(chip => {
+            const count = cards.filter(c => c.categoria === chip.dataset.category).length;
+            chip.querySelector('.chip-count').textContent = count;
+            chip.setAttribute('aria-pressed', String(!excluded.has(chip.dataset.category)));
+            chip.classList.toggle('empty', count === 0);
+            chip.title = count ? '' : 'Sin cartas en esta dificultad';
+        });
+        const anyOff = chips.some(chip => excluded.has(chip.dataset.category));
+        details.querySelector('.toggle-all').textContent = anyOff ? 'Marcar todas' : 'Quitar todas';
+    });
+}
+
+function renderSetup() {
+    settings.impostors = Math.min(maxImpostors(), Math.max(1, Math.trunc(Number(settings.impostors)) || 1));
+    renderPlayers();
+    renderCategories();
+    $('impostor-count').textContent = settings.impostors;
+    $('impostor-minus').disabled = settings.impostors <= 1;
+    $('impostor-plus').disabled = settings.impostors >= maxImpostors();
+    show($('timer-field'), settings.mode === 'free');
+
+    const cards = availableCards().length;
+    const missing = MIN_PLAYERS - settings.players.length;
+    let note = `${plural(cards, 'carta', 'cartas')} en juego`;
+    if (!allCards.length) note = 'Cargando cartas…';
+    else if (missing > 0) note = `Falta${missing === 1 ? '' : 'n'} ${plural(missing, 'jugador', 'jugadores')} para empezar`;
+    else if (!cards) note = 'Ninguna carta coincide. Sube la dificultad o marca más categorías.';
+    $('start-note').textContent = note;
+    $('start-game-btn').disabled = !cards || missing > 0;
+}
+
+// ---------- Loading decks ----------
+async function loadDecks() {
+    const results = await Promise.allSettled(DECKS.map(async ({ file, domain }) => {
+        const res = await fetch(file);
+        if (!res.ok) throw new Error(`${file}: HTTP ${res.status}`);
+        return (await res.json()).cards.map(card => ({ ...card, domain }));
+    }));
+    results.filter(r => r.status === 'rejected').forEach(r => console.warn('No se pudo cargar un mazo', r.reason));
+    allCards = results.flatMap(r => r.value ?? []);
+
+    if (!allCards.length) {
+        const retry = el('button', 'ghost-btn', 'Reintentar');
+        retry.type = 'button';
+        retry.onclick = () => {
+            $('domain-list').replaceChildren(el('p', 'loading-text', 'Cargando cartas…'));
+            loadDecks();
+        };
+        $('domain-list').replaceChildren(el('p', 'error-text', 'No se pudieron cargar las cartas. Revisa tu conexión.'), retry);
+        $('start-note').textContent = 'No se pudieron cargar las cartas';
+        return;
+    }
+    buildDomainList();
+    renderSetup();
+}
+
+// ---------- Start ----------
+/** Chooses a card not seen recently; starts over once the selection is exhausted. */
+function drawCard() {
+    const pool = availableCards();
+    const seen = store.get('seen', []);
+    let fresh = pool.filter(c => !seen.includes(c.palabra_secreta));
+    let history = seen;
+    if (!fresh.length) {
+        const words = new Set(pool.map(c => c.palabra_secreta));
+        history = seen.filter(w => !words.has(w));
+        const last = seen.at(-1);
+        fresh = pool.length > 1 ? pool.filter(c => c.palabra_secreta !== last) : pool;
+    }
+    const card = pick(fresh);
+    store.set('seen', [...history, card.palabra_secreta]);
+    return card;
+}
+
+function startGame() {
+    if ($('player-input').value.trim() && !addPlayers()) {
+        feedback('error', 40);
+        $('player-input').focus();
+        return;
+    }
+    if (settings.players.length < MIN_PLAYERS || !availableCards().length) {
+        renderSetup();
+        switchScreen('setup');
+        return;
+    }
+    const card = drawCard();
+    engine = new ImpostorWordEngine({
+        impostorCount: settings.impostors,
+        maxRounds: MAX_ROUNDS,
+        seed: Math.floor(Math.random() * 2 ** 32),
         enforceOneWord: true,
         forbidRepeatedClues: true,
-        normalizeClues: "lower",
+        normalizeClues: 'lower',
         allowSkipVote: true,
-        tiePolicy: "NO_ELIMINATION",
+        tiePolicy: 'NO_ELIMINATION',
         requireAllVotes: false,
         impostorsWinOnSurviveToEnd: true,
         impostorsWinOnParity: true,
         allowImpostorGuess: true,
-        impostorGuessTiming: "AFTER_ELIMINATION_REVEAL",
-        impostorGuessOutcomeOnWrong: "NOTHING",
-        onlyGuessIfEliminated: true
-    };
-
-    engine = new ImpostorWordEngine(defaultConfig);
-    setupEngineListeners();
-
+        impostorGuessTiming: 'AFTER_ELIMINATION_REVEAL',
+        impostorGuessOutcomeOnWrong: 'NOTHING',
+        onlyGuessIfEliminated: true,
+        pauseOnReveal: true
+    });
+    game = { mode: settings.mode, card, hintLevel: settings.hint, hint: pick(card.cercanos_facil), clues: {}, scored: false };
+    engine.on(onEngineEvent);
     engine.start({
-        players,
-        wordBank,
-        categories: selectedCats.length ? selectedCats : undefined,
-        impostorCount
+        players: settings.players.map((name, i) => ({ id: String(i), name })),
+        secretWord: { word: card.palabra_secreta, category: card.categoria, forbidden: card.prohibidas }
     });
 
-    if (isFreeMode) {
-        startFreeMode();
-    } else {
-        startDistribution();
-    }
+    $('shift-text').textContent = `Guardia, caso ${gamesPlayed + 1}`;
+    show($('shift-status'), true);
+    $('game-category-name').textContent = game.hintLevel === 'none' ? 'Categoría oculta' : card.categoria;
+    setBackground(null);
+    updateWakeLock();
+    feedback('transition', 30);
+
+    if (game.mode === 'moderator') startModerator();
+    else startDistribution(engine.getState().players, afterDistribution);
+}
+
+$('go-to-setup-btn').addEventListener('click', () => { feedback(); switchScreen('setup'); });
+$('start-game-btn').addEventListener('click', startGame);
+$('again-btn').addEventListener('click', startGame);
+$('settings-btn').addEventListener('click', () => { feedback(); leaveGame(); });
+
+function leaveGame() {
+    stopTimer();
+    game = null;
+    engine = null;
+    clearCard();
+    setBackground(null);
+    show($('shift-status'), false);
+    updateWakeLock();
+    renderSetup();
+    switchScreen('setup');
+}
+
+$('quit-btn').addEventListener('click', async () => {
+    feedback();
+    if (game && !game.over && !await confirmAction('¿Abandonar la partida?', 'Se perderán los roles y la palabra de esta partida.', 'Abandonar', 'Seguir jugando')) return;
+    leaveGame();
 });
 
-function startFreeMode() {
+window.addEventListener('beforeunload', e => { if (game && !game.over) e.preventDefault(); });
+
+// ---------- Distribution ----------
+const deal = { queue: [], index: 0, done: null, busy: false };
+const holo = $('holo-card-wrapper');
+
+function startDistribution(queue, done) {
+    Object.assign(deal, { queue, index: 0, done, busy: false });
+    switchScreen('distribution');
+    showDealPrompt();
+}
+
+function showDealPrompt() {
+    clearCard();
+    const player = deal.queue[deal.index];
+    if (!player) return deal.done();
+    const many = deal.queue.length > 1;
+    $('distribution-progress').textContent = many ? `Carta ${deal.index + 1} de ${deal.queue.length}` : 'Repasar carta';
+    $('distribution-dots').replaceChildren(...(many ? deal.queue.map((_, i) => el('span', i < deal.index ? 'done' : i === deal.index ? 'now' : '')) : []));
+    $('target-player-name').textContent = player.name;
+    $('target-player-name').classList.toggle('long', player.name.split(' ').some(w => w.length > 9));
+    show($('distribution-prompt'), true);
+    show($('reveal-card-area'), false);
+    focusHeading($('distribution-screen'));
+}
+
+function clearCard() {
+    holo.classList.add('flipped');
+    $('card-content').replaceChildren();
+}
+
+function fillCard(player) {
+    const card = engine.getPrivateCard(player.id);
+    const parts = [];
+    if (card.kind === 'impostor') {
+        parts.push(el('p', 'card-role impostor-text', 'Eres el impostor'));
+        parts.push(el('p', 'card-note', 'Escucha, imita su lógica y no te delates.'));
+        if (game.hintLevel !== 'none') parts.push(el('p', 'card-label', 'Categoría'), el('p', 'card-area', game.card.categoria));
+        if (game.hintLevel === 'clue') parts.push(el('p', 'card-label', 'Se relaciona con'), el('p', 'card-area', game.hint));
+    } else {
+        const long = card.word.length > 26 || card.word.split(/[\s/]+/).some(w => w.length > 13);
+        parts.push(el('p', 'card-role', 'Especialista'));
+        parts.push(el('p', `card-word${long ? ' long' : ''}`, breakable(card.word)));
+        parts.push(el('p', 'card-area', card.category));
+        if (game.mode === 'guided') {
+            // Accent/hyphen variants look repeated to a person, so show each once.
+            const forbidden = new Map(game.card.prohibidas.map(w => [slug(w).replace(/_/g, ''), w]));
+            forbidden.delete(slug(card.word).replace(/_/g, ''));
+            parts.push(el('p', 'card-label', 'No puedes decir'), el('p', 'card-note', [...forbidden.values()].join(', ')));
+        }
+    }
+    $('card-content').replaceChildren(...parts);
+}
+
+$('ready-to-see-btn').addEventListener('click', () => {
+    feedback('flip', 30);
+    fillCard(deal.queue[deal.index]);
+    show($('distribution-prompt'), false);
+    show($('reveal-card-area'), true);
+    void holo.offsetWidth; // start the flip from the face-down position
+    holo.classList.remove('flipped');
+    $('confirm-seen-btn').focus({ preventScroll: true });
+});
+
+function toggleCard() {
+    if (deal.busy) return;
+    holo.classList.toggle('flipped');
+    feedback('flip');
+}
+holo.addEventListener('click', toggleCard);
+holo.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleCard(); }
+});
+
+$('confirm-seen-btn').addEventListener('click', () => {
+    if (deal.busy) return; // a double tap must not skip the next player
+    deal.busy = true;
+    const current = game;
+    feedback();
+    holo.classList.add('flipped');
+    setTimeout(() => {
+        deal.busy = false;
+        if (game !== current || !game) return; // game abandoned meanwhile
+        deal.index++;
+        showDealPrompt();
+    }, FLIP_MS);
+});
+
+holo.addEventListener('pointermove', e => {
+    const rect = holo.getBoundingClientRect();
+    const px = Math.min(100, Math.max(0, (e.clientX - rect.left) / rect.width * 100));
+    const py = Math.min(100, Math.max(0, (e.clientY - rect.top) / rect.height * 100));
+    holo.style.setProperty('--pointer-x', `${px}%`);
+    holo.style.setProperty('--pointer-y', `${py}%`);
+    holo.style.setProperty('--rotate-x', `${(px - 50) / 5}deg`);
+    holo.style.setProperty('--rotate-y', `${(50 - py) / 5}deg`);
+});
+holo.addEventListener('pointerleave', () => {
+    holo.style.setProperty('--rotate-x', '0deg');
+    holo.style.setProperty('--rotate-y', '0deg');
+});
+
+document.addEventListener('visibilitychange', () => {
+    // Leaving the app hides the card, so nobody sees it when the phone is unlocked again.
+    if (document.visibilityState === 'hidden') holo.classList.add('flipped');
+    else tickTimer();
+    updateWakeLock();
+});
+
+function afterDistribution() {
+    switchScreen('game');
+    if (game.mode === 'free') startFree();
+    else renderPhase(engine.getState());
+}
+
+$('recheck-btn').addEventListener('click', async () => {
+    feedback();
+    const players = engine.getState().players.filter(p => p.alive);
+    const id = await ask('¿Quién quiere ver su carta?', 'Los demás, sin mirar.', [
+        ...players.map(p => ({ label: p.name, value: p.id })),
+        { label: 'Cancelar', value: null }
+    ]);
+    if (id === null || !game) return;
+    startDistribution(players.filter(p => p.id === id), () => switchScreen('game'));
+});
+
+// ---------- Free mode ----------
+const timer = { total: 0, left: 0, endsAt: null, handle: null };
+
+function startFree() {
     const state = engine.getState();
-    
-    if (moderatorCategory) {
-        moderatorCategory.textContent = state.secret.category || "General";
+    showPhasePanel('free-mode-section');
+    $('game-phase-tag').textContent = 'Debate';
+    show($('game-round-tag'), false);
+    $('starter-name').textContent = state.players.find(p => p.id === state.turnOrder[0]).name;
+    show($('timer-box'), settings.timer > 0);
+    stopTimer();
+    if (settings.timer > 0) {
+        timer.total = timer.left = settings.timer * 60000;
+        runTimer();
     }
-    if (freeSecretWord) {
-        freeSecretWord.textContent = state.secret.word;
+}
+
+function runTimer() {
+    timer.endsAt = Date.now() + timer.left;
+    clearInterval(timer.handle);
+    timer.handle = setInterval(tickTimer, 250);
+    renderTimer();
+}
+function stopTimer() {
+    clearInterval(timer.handle);
+    timer.handle = timer.endsAt = null;
+}
+function tickTimer() {
+    if (timer.endsAt === null) return;
+    timer.left = Math.max(0, timer.endsAt - Date.now());
+    if (timer.left === 0) {
+        stopTimer();
+        feedback('alarm', [200, 100, 200]);
     }
-    
-    if (freeRolesList) {
-        freeRolesList.innerHTML = state.players.map(p => {
-            const roleLabel = p.role === "IMPOSTOR" ? '<span class="impostor-text" style="font-weight: 800;">🤫 IMPOSTOR</span>' : `<span>🔍 ESPECIALISTA</span>`;
-            return `<li><span class="player-name">${escapeHTML(p.name)}</span><span>${roleLabel}</span></li>`;
-        }).join('');
-    }
-    
-    finishFreeGameBtn.onclick = () => {
-        triggerHaptic('heavy');
-        audio.play('success');
-        engine.endGame();
-    };
-    
+    renderTimer();
+}
+function renderTimer() {
+    const seconds = Math.ceil(timer.left / 1000);
+    $('timer-display').textContent = seconds ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : '¡A votar!';
+    $('timer-fill').style.transform = `scaleX(${timer.left / timer.total})`;
+    $('timer-box').classList.toggle('urgent', seconds <= 30);
+    $('timer-toggle').textContent = timer.endsAt === null ? 'Reanudar' : 'Pausar';
+    show($('timer-toggle'), seconds > 0);
+}
+$('timer-toggle').addEventListener('click', () => {
+    feedback();
+    if (timer.endsAt === null) return runTimer();
+    tickTimer();
+    stopTimer();
+    renderTimer();
+});
+$('timer-add').addEventListener('click', () => {
+    feedback();
+    const running = timer.endsAt !== null || timer.left === 0;
+    timer.left += 60000;
+    timer.total = Math.max(timer.total, timer.left);
+    if (running) runTimer(); else renderTimer();
+});
+
+$('free-mode-reveal-btn').addEventListener('click', async () => {
+    feedback();
+    if (await confirmAction('¿Ya acusaron a alguien?', 'Si el acusado es el impostor, déjenlo adivinar la palabra antes de revelar.', 'Revelar', 'Seguir debatiendo')) engine?.endGame();
+});
+
+// ---------- Moderator ----------
+function roleRow(player) {
+    const li = el('li');
+    const impostor = player.role === 'IMPOSTOR';
+    li.append(el('span', 'player-name', player.name), el('span', impostor ? 'impostor-text' : '', impostor ? 'Impostor' : 'Especialista'));
+    return li;
+}
+
+function startModerator() {
+    const state = engine.getState();
+    $('moderator-category').textContent = state.secret.category;
+    $('moderator-word').textContent = breakable(state.secret.word);
+    $('moderator-roles').replaceChildren(...state.players.map(roleRow));
+    const starter = state.players.find(p => p.id === state.turnOrder[0]).name;
+    const hints = { none: '', category: ' El impostor puede saber la categoría.', clue: ` Dile al impostor la categoría y esta pista: ${game.hint}.` };
+    $('moderator-extra').textContent = `Empieza dando pista ${starter}.${hints[game.hintLevel]}`;
     switchScreen('moderator');
 }
 
-function startDistribution() {
-    distributionIndex = 0;
-    switchScreen('distribution');
-    showDistributionPrompt();
+$('moderator-reveal-btn').addEventListener('click', async () => {
+    feedback();
+    if (await confirmAction('¿Terminar la partida?', 'Se mostrarán la palabra y los impostores.', 'Revelar')) engine?.endGame();
+});
+
+// ---------- Guided mode ----------
+function onEngineEvent(ev) {
+    if (ev.type === 'GAME_ENDED') return showEnd(ev.state);
+    if (game.mode !== 'guided') return;
+    switch (ev.type) {
+        case 'PHASE_CHANGED':
+            if (document.body.dataset.screen === 'game') renderPhase(ev.state);
+            break;
+        case 'TURN_CHANGED':
+            renderClues(ev.state);
+            break;
+        case 'CLUE_ACCEPTED':
+            (game.clues[ev.entry.playerId] ??= []).push(ev.entry.rawClue.trim());
+            feedback();
+            break;
+        case 'CLUE_REJECTED':
+            $('clue-error').textContent = CLUE_ERRORS[ev.code];
+            feedback('error', [50, 30, 50]);
+            break;
+        case 'VOTE_CAST':
+            renderVote(ev.state);
+            break;
+        case 'VOTE_RESOLVED':
+            renderReveal(ev);
+            break;
+    }
 }
 
-function showDistributionPrompt() {
+function showPhasePanel(id) {
+    document.querySelectorAll('.phase').forEach(panel => show(panel, panel.id === id));
+    show($('recheck-btn'), id !== 'reveal-section');
+}
+
+function renderPhase(state) {
+    const labels = { CLUE: 'Pistas', VOTE: 'Votación', REVEAL: 'Resultado' };
+    $('game-phase-tag').textContent = labels[state.phase];
+    show($('game-round-tag'), true);
+    $('game-round-tag').textContent = `Ronda ${state.round} de ${MAX_ROUNDS}`;
+    showPhasePanel({ CLUE: 'clue-section', VOTE: 'vote-section', REVEAL: 'reveal-section' }[state.phase]);
+    if (state.phase === 'CLUE') renderClues(state);
+    if (state.phase === 'VOTE') renderVote(state);
+    window.scrollTo(0, 0);
+}
+
+function renderClues(state) {
+    const order = state.turnOrder.map(id => state.players.find(p => p.id === id));
+    $('current-turn-player').textContent = order[state.currentTurnIndex].name;
+    $('clue-progress').textContent = `Turno ${state.currentTurnIndex + 1} de ${order.length}`;
+    $('clue-input').value = '';
+    $('clue-error').textContent = '';
+    $('clue-list').replaceChildren(...order.map((p, i) => {
+        const clues = game.clues[p.id] ?? [];
+        const li = el('li', i === state.currentTurnIndex ? 'current' : '');
+        li.append(el('span', 'player-name', p.name), el('span', 'player-clue', clues.join(', ') || '…'));
+        return li;
+    }));
+}
+
+$('clue-form').addEventListener('submit', e => {
+    e.preventDefault();
     const state = engine.getState();
-    const player = state.players[distributionIndex];
-    if (!player) {
-        showGameScreen();
+    if (state.phase === 'CLUE') engine.submitClue(state.turnOrder[state.currentTurnIndex], $('clue-input').value);
+});
+
+function renderVote(state) {
+    const alive = state.players.filter(p => p.alive);
+    const voter = alive.find(p => !state.votesThisRound.some(v => v.voterId === p.id));
+    const confirm = $('confirm-vote-btn');
+    show($('vote-buttons'), Boolean(voter));
+
+    if (!voter) {
+        $('vote-progress').textContent = 'Votación cerrada';
+        $('vote-lead').textContent = 'Todos han votado';
+        $('vote-player').textContent = '¿Quién cae?';
+        confirm.textContent = 'Ver el resultado';
+        confirm.disabled = false;
+        confirm.onclick = () => { feedback('transition', 30); engine.resolveVote(); };
         return;
     }
 
-    holoWrapper.classList.add('flipped');
-    targetPlayerName.textContent = player.name;
-    distributionPrompt.classList.remove('hidden');
-    revealCardArea.classList.add('hidden');
-    clearBackground();
-}
+    let choice = null;
+    $('vote-progress').textContent = `Voto ${state.votesThisRound.length + 1} de ${alive.length}`;
+    $('vote-lead').textContent = 'Vota en secreto';
+    $('vote-player').textContent = voter.name;
+    confirm.textContent = 'Confirmar voto';
+    confirm.disabled = true;
 
-readyToSeeBtn.addEventListener('click', () => {
-    triggerHaptic('medium');
-    audio.play('flip');
-    clearBackground();
-    const state = engine.getState();
-    const player = state.players[distributionIndex];
-    const card = engine.getPrivateCard(player.id);
-
-    if (card.kind === "impostor") {
-        cardContent.innerHTML = `
-            <p class="card-label">Identidad Clínica</p>
-            <h3 class="card-role impostor-text">IMPOSTOR</h3>
-            <p class="card-note">Infíltrate en el debate. Mimetiza su lógica.</p>
-        `;
-    } else {
-        cardContent.innerHTML = `
-            <p class="card-label">Identidad Clínica</p>
-            <h3 class="card-role">ESPECIALISTA</h3>
-            <p class="card-label">Área de Consulta</p>
-            <h3 class="card-role" style="font-size: 1.2rem; opacity: 0.8;">${escapeHTML(card.category)}</h3>
-            <p class="card-label">Caso a Debatir</p>
-            <h3 class="card-word">${escapeHTML(card.word)}</h3>
-        `;
-    }
-
-    distributionPrompt.classList.add('hidden');
-    revealCardArea.classList.remove('hidden');
-
-    setTimeout(() => {
-        holoWrapper.classList.remove('flipped');
-    }, 100);
-});
-
-confirmSeenBtn.addEventListener('click', () => {
-    triggerHaptic('light');
-    audio.play('click');
-    holoWrapper.classList.add('flipped');
-
-    setTimeout(() => {
-        distributionIndex++;
-        showDistributionPrompt();
-    }, 600);
-});
-
-function showGameScreen() {
-    const state = engine.getState();
-    gameCategoryName.textContent = state.secret.category || "General";
-
-    // Privacy: Neutral background during debate
-    clearBackground();
-    if (categoryBanner) categoryBanner.style.backgroundImage = 'none';
-
-    switchScreen('game');
-}
-
-function setupEngineListeners() {
-    engine.on(ev => {
-        switch (ev.type) {
-            case "PHASE_CHANGED":
-                updateGamePhaseUI(ev.state);
-                break;
-            case "TURN_CHANGED":
-                updateTurnUI(ev.state);
-                break;
-            case "CLUE_ACCEPTED":
-                clueInput.value = '';
-                clueError.classList.add('hidden');
-                renderClueList(ev.state);
-                break;
-            case "CLUE_REJECTED":
-                clueError.textContent = ev.reason;
-                clueError.classList.remove('hidden');
-                triggerHaptic('heavy');
-                break;
-            case "VOTE_CAST":
-                renderVoteUI(ev.state);
-                break;
-            case "VOTE_REJECTED": {
-                // Show inline error instead of blocking alert
-                const voteErr = document.getElementById('vote-error');
-                if (voteErr) {
-                    voteErr.textContent = ev.reason;
-                    voteErr.classList.remove('hidden');
-                    setTimeout(() => voteErr.classList.add('hidden'), 3000);
-                }
-                break;
-            }
-            case "VOTE_RESOLVED":
-                renderRevealUI(ev);
-                break;
-            case "IMPOSTOR_GUESS":
-                if (!ev.correct) {
-                    guessError.textContent = "¡INCORRECTO! No era esa palabra.";
-                    guessError.classList.remove('hidden');
-                } else {
-                    guessError.classList.add('hidden');
-                }
-                break;
-            case "GAME_ENDED":
-                showEndScreen(ev.state);
-                break;
-        }
-    });
-}
-
-function updateGamePhaseUI(state) {
-    const phaseLabels = { CLUE: 'PISTAS', VOTE: 'VOTACIÓN', REVEAL: 'RESULTADO' };
-    if (gamePhaseTag) gamePhaseTag.textContent = `FASE: ${phaseLabels[state.phase] || state.phase}`;
-    if (gameRoundTag) gameRoundTag.textContent = `RONDA ${state.round}`;
-    
-    if(clueSection) clueSection.classList.add('hidden');
-    if(voteSection) voteSection.classList.add('hidden');
-    if(revealSection) revealSection.classList.add('hidden');
-    if(freeModeSection) freeModeSection.classList.add('hidden');
-
-    const showPhaseContent = () => {
-        if (isFreeMode) {
-            if (state.phase === "CLUE") {
-                if (freeModeSection) freeModeSection.classList.remove('hidden');
-                if (gamePhaseTag) gamePhaseTag.textContent = `DEBATE VERBAL`;
-            }
-            return;
-        }
-
-        if (state.phase === "CLUE" && clueSection) {
-            clueSection.classList.remove('hidden');
-            renderClueList(state);
-        } else if (state.phase === "VOTE" && voteSection) {
-            voteSection.classList.remove('hidden');
-            renderVoteUI(state);
-        } else if (state.phase === "REVEAL" && revealSection) {
-            revealSection.classList.remove('hidden');
-        }
+    const options = [...alive.filter(p => p.id !== voter.id), { id: 'SKIP', name: 'Nadie todavía' }];
+    $('vote-buttons').replaceChildren(...options.map(option => {
+        const btn = el('button', `vote-btn${option.id === 'SKIP' ? ' skip' : ''}`);
+        btn.type = 'button';
+        btn.setAttribute('aria-pressed', 'false');
+        btn.append(el('span', 'player-name', option.name));
+        if (option.id !== 'SKIP') btn.append(el('span', 'vote-clues', (game.clues[option.id] ?? []).join(', ')));
+        btn.onclick = () => {
+            choice = option.id;
+            $('vote-buttons').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+            confirm.disabled = false;
+            feedback();
+        };
+        return btn;
+    }));
+    confirm.onclick = () => {
+        if (choice === null) return;
+        feedback('click', 20);
+        engine.castVote(voter.id, choice);
+        window.scrollTo(0, 0);
     };
-
-    // Fade out visible sections
-    const sections = [clueSection, voteSection, revealSection, freeModeSection];
-    let needsDelay = false;
-    sections.forEach(sec => {
-        if (sec && !sec.classList.contains('hidden')) {
-            sec.classList.add('fade-out');
-            needsDelay = true;
-            setTimeout(() => {
-                sec.classList.add('hidden');
-                sec.classList.remove('fade-out');
-            }, 200);
-        }
-    });
-
-    if (needsDelay) {
-        setTimeout(showPhaseContent, 210);
-    } else {
-        showPhaseContent();
-    }
 }
 
-function updateTurnUI(state) {
-    const currentId = state.turnOrder[state.currentTurnIndex];
-    const player = state.players.find(p => p.id === currentId);
-    if (player && currentTurnPlayer) {
-        currentTurnPlayer.textContent = player.name;
-    }
-    // Clear clue input for the new player's turn
-    if (clueInput) clueInput.value = '';
-    if (clueError) clueError.classList.add('hidden');
-}
+function renderReveal({ state, eliminated, tally }) {
+    const player = state.players.find(p => p.id === eliminated);
+    const impostor = player?.role === 'IMPOSTOR';
+    const name = id => id === 'SKIP' ? 'Nadie todavía' : state.players.find(p => p.id === id).name;
 
-function renderClueList(state) {
-    if (!clueList) return;
-    clueList.innerHTML = '';
-    state.cluesThisRound.forEach(c => {
-        const p = state.players.find(x => x.id === c.playerId);
-        const li = document.createElement('li');
-        li.innerHTML = `<span class="player-name">${escapeHTML(p.name)}</span><span class="player-clue">${escapeHTML(c.rawClue)}</span>`;
-        clueList.appendChild(li);
-    });
-}
+    $('reveal-result-title').textContent = player ? player.name : 'Nadie cae';
+    $('reveal-result-title').classList.toggle('impostor-text', impostor);
+    $('reveal-result-desc').textContent = !player ? 'La votación no señaló a una sola persona.'
+        : impostor ? 'Era impostor.' : 'Era especialista. Han eliminado a un inocente.';
+    $('tally-list').replaceChildren(...Object.entries(tally).sort((a, b) => b[1] - a[1]).map(([id, votes]) => {
+        const li = el('li');
+        li.append(el('span', '', name(id)), el('strong', '', plural(votes, 'voto', 'votos')));
+        return li;
+    }));
 
-function renderVoteUI(state) {
-    if (!voteButtons) return;
-    voteButtons.innerHTML = '';
-    
-    const votePromptText = document.querySelector('#vote-section .hint');
-    const alivePlayers = state.players.filter(p => p.alive);
-    const votersWhoVoted = state.votesThisRound.map(v => v.voterId);
-    const remainingVoters = alivePlayers.filter(p => !votersWhoVoted.includes(p.id));
-
-    if (remainingVoters.length > 0) {
-        const currentVoter = remainingVoters[0];
-        if (votePromptText) {
-            votePromptText.innerHTML = `Voto de: <strong style="color: var(--primary); font-size: 1.2rem;">${escapeHTML(currentVoter.name)}</strong><br><span style="font-size: 0.9rem; opacity: 0.8;">Elige al infiltrado:</span>`;
-        }
-        if (skipVoteBtn) {
-            skipVoteBtn.classList.remove('hidden');
-            skipVoteBtn.onclick = () => {
-                if (confirm(`¿Estás seguro de que ${currentVoter.name} desea saltar su voto?`)) {
-                    audio.play('click');
-                    triggerHaptic('light');
-                    engine.castVote(currentVoter.id, "SKIP");
-                }
-            };
-        }
-
-        alivePlayers.forEach(p => {
-            const btn = document.createElement('button');
-            btn.className = 'vote-btn';
-            btn.textContent = p.name;
-            btn.onclick = () => {
-                audio.play('click');
-                triggerHaptic('light');
-                engine.castVote(currentVoter.id, p.id);
-            };
-            voteButtons.appendChild(btn);
-        });
-    } else {
-        if (votePromptText) {
-            votePromptText.textContent = "Todos los diagnósticos han votado.";
-        }
-        if (skipVoteBtn) {
-            skipVoteBtn.classList.add('hidden');
-        }
-
-        const resolveBtn = document.createElement('button');
-        resolveBtn.className = 'primary-btn';
-        resolveBtn.style.width = '100%';
-        resolveBtn.textContent = 'RESOLVER VOTACIÓN';
-        resolveBtn.onclick = () => {
-            audio.play('transition');
-            triggerHaptic('medium');
-            engine.resolveVote();
+    show($('judge-area'), false);
+    show($('impostor-guess-area'), impostor);
+    show($('next-round-btn'), !impostor);
+    if (impostor) {
+        // The secret can only be shown to the table when no other impostor is still playing.
+        const last = !state.players.some(p => p.alive && p.role === 'IMPOSTOR');
+        $('guess-help').textContent = `${player.name} gana la partida si acierta la palabra secreta.`;
+        $('impostor-guess-input').value = '';
+        $('guess-form').onsubmit = e => {
+            e.preventDefault();
+            const guess = $('impostor-guess-input').value.trim();
+            if (!guess) return $('impostor-guess-input').focus();
+            if (engine.isGuessCorrect(guess)) return engine.impostorGuess(player.id, guess);
+            if (last) return showJudge(player, guess, state.secret.word);
+            engine.impostorGuess(player.id, guess);
+            wrongGuess(player);
         };
-        voteButtons.appendChild(resolveBtn);
+        $('skip-guess-btn').onclick = () => { feedback(); engine.finishReveal(); };
     }
+    $('next-round-btn').onclick = () => { feedback(); engine.finishReveal(); };
+    feedback(impostor ? 'success' : 'error', 60);
 }
 
-function renderRevealUI(ev) {
-    const state = ev.state;
-    const eliminatedId = ev.eliminated;
-    if (impostorGuessArea) impostorGuessArea.classList.add('hidden');
-    if (impostorGuessInput) impostorGuessInput.value = '';
-    if (guessError) guessError.classList.add('hidden');
+function showJudge(player, guess, secret) {
+    show($('impostor-guess-area'), false);
+    show($('judge-area'), true);
+    $('judge-guess').textContent = guess;
+    $('judge-secret').textContent = breakable(secret);
+    $('judge-yes').onclick = () => engine.impostorGuess(player.id, guess, true);
+    $('judge-no').onclick = () => { engine.impostorGuess(player.id, guess); engine.finishReveal(); };
+}
 
-    if (eliminatedId) {
-        const p = state.players.find(x => x.id === eliminatedId);
-        if(revealResultTitle) revealResultTitle.textContent = `${p.name} ELIMINADO`;
-        if(revealResultDesc) revealResultDesc.textContent = p.role === "IMPOSTOR" ? "¡Era un IMPOSTOR!" : "Era un ESPECIALISTA inocente.";
-        
-        if (p.role === "IMPOSTOR" && !p.hasGuessed) {
-            if (impostorGuessArea) impostorGuessArea.classList.remove('hidden');
-            if (submitGuessBtn) {
-                submitGuessBtn.onclick = () => {
-                    const guess = impostorGuessInput.value;
-                    if (guess) engine.impostorGuess(p.id, guess);
-                };
-            }
-            if (skipGuessBtn) {
-                skipGuessBtn.onclick = () => {
-                    engine.finishReveal();
-                };
-            }
-        }
+function wrongGuess(player) {
+    feedback('error', 60);
+    $('reveal-result-desc').textContent = `${player.name} falló. Todavía queda algún impostor entre ustedes.`;
+    show($('impostor-guess-area'), false);
+    show($('next-round-btn'), true);
+}
+
+// ---------- End ----------
+function showEnd(state) {
+    stopTimer();
+    game.over = true;
+    gamesPlayed++;
+    updateWakeLock();
+    const impostors = state.players.filter(p => p.role === 'IMPOSTOR').map(p => p.name);
+    const guided = game.mode === 'guided';
+    const names = listNames(impostors);
+
+    $('end-result-label').textContent = `Caso ${gamesPlayed} cerrado`;
+    if (guided) {
+        const crew = state.winner === 'CREWMATES';
+        $('winner-display').textContent = crew ? 'Ganan los especialistas' : impostors.length > 1 ? 'Ganan los impostores' : 'Gana el impostor';
+        $('impostor-names-display').textContent = `${impostors.length > 1 ? 'Los impostores eran' : 'El impostor era'} ${names}.`;
+        award(state, state.winner);
     } else {
-        if(revealResultTitle) revealResultTitle.textContent = "EMPATE / SALTO";
-        if(revealResultDesc) revealResultDesc.textContent = "Nadie fue eliminado en esta ronda.";
+        $('winner-display').textContent = names;
+        $('impostor-names-display').textContent = impostors.length > 1 ? 'Eran los impostores.' : 'Era el impostor.';
+        $('won-crew').onclick = () => { feedback(); award(state, 'CREWMATES'); };
+        $('won-impostor').onclick = () => { feedback(); award(state, 'IMPOSTORS'); };
+        renderScores();
     }
-
-    if(nextRoundBtn) {
-        nextRoundBtn.onclick = () => {
-            engine.finishReveal();
-        };
-    }
-}
-
-if (submitClueBtn) {
-    submitClueBtn.addEventListener('click', () => {
-        const state = engine.getState();
-        const currentId = state.turnOrder[state.currentTurnIndex];
-        engine.submitClue(currentId, clueInput.value);
-    });
-}
-
-if (freeModeRevealBtn) {
-    freeModeRevealBtn.addEventListener('click', () => {
-        triggerHaptic('heavy');
-        audio.play('success');
-        const state = engine.getState();
-        showEndScreen(state);
-    });
-}
-
-function showEndScreen(state) {
-    gamesPlayedInShift++;
-    document.getElementById('end-result-label').textContent = `ÉXITO CLÍNICO #${gamesPlayedInShift}`;
-    
-    const impostors = state.players.filter(p => p.role === "IMPOSTOR").map(p => p.name);
-    const impostorNamesEl = document.getElementById('impostor-names-display');
-
-    if (isFreeMode) {
-        document.getElementById('winner-display').textContent = `IMPOSTOR(ES): ${impostors.join(", ")}`;
-    } else {
-        if (state.winner === "IMPOSTORS") {
-            document.getElementById('winner-display').textContent = "¡GANAN LOS IMPOSTORES!";
-        } else if (state.winner === "CREWMATES") {
-            document.getElementById('winner-display').textContent = "¡GANAN LOS ESPECIALISTAS!";
-        } else {
-            document.getElementById('winner-display').textContent = "EMPATE / FIN DE RONDA";
-        }
-        // Always show who the impostors were
-        if (impostorNamesEl) {
-            impostorNamesEl.textContent = `El impostor era: ${impostors.join(", ")}`;
-        }
-    }
-
-    document.getElementById('secret-word-display').textContent = state.secret.word;
+    show($('who-won'), !guided);
+    $('secret-word-display').textContent = breakable(state.secret.word);
+    $('secret-category').textContent = state.secret.category;
+    $('secret-related').textContent = `Para repasar: ${game.card.cercanos_dificil.join(', ')}.`;
+    setBackground(state.secret.category);
+    feedback('success', [50, 30, 50]);
     switchScreen('end');
 }
 
-// Feedback Helper
-function triggerHaptic(type = 'light') {
-    if (navigator.vibrate) {
-        if (type === 'light') navigator.vibrate(10);
-        else if (type === 'medium') navigator.vibrate(30);
-        else if (type === 'heavy') navigator.vibrate([50, 30, 50]);
+function award(state, winner) {
+    if (game.scored) return;
+    game.scored = true;
+    for (const p of state.players) {
+        const won = (p.role === 'IMPOSTOR') === (winner === 'IMPOSTORS');
+        scores[p.name] = (scores[p.name] ?? 0) + (won ? (p.role === 'IMPOSTOR' ? 2 : 1) : 0);
     }
-    const activeScreen = document.querySelector('.screen.active .glass-container');
-    if (activeScreen) {
-        activeScreen.classList.remove('haptic-feedback');
-        void activeScreen.offsetWidth;
-        activeScreen.classList.add('haptic-feedback');
-    }
+    store.set('scores', scores);
+    show($('who-won'), false);
+    renderScores();
 }
 
-function switchScreen(id) {
-    const currentActive = document.querySelector('.screen.active');
-    
-    if (currentActive && currentActive.id !== `${id}-screen`) {
-        currentActive.classList.add('fade-out');
-        setTimeout(() => {
-            currentActive.classList.remove('active', 'fade-out');
-            if (screens[id]) {
-                screens[id].classList.add('active');
-                triggerHaptic('light');
-            }
-        }, 200);
-    } else if (!currentActive && screens[id]) {
-        screens[id].classList.add('active');
-        triggerHaptic('light');
-    }
+function renderScores() {
+    const rows = settings.players.filter(n => Object.hasOwn(scores, n)).sort((a, b) => scores[b] - scores[a]);
+    show($('score-area'), rows.length > 0);
+    $('score-list').replaceChildren(...rows.map(name => {
+        const li = el('li');
+        li.append(el('span', 'player-name', name), el('strong', '', String(scores[name])));
+        return li;
+    }));
 }
 
-// Holographic Tilt
-holoWrapper.addEventListener('pointermove', (e) => {
-    const rect = holoWrapper.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-
-    const px = Math.max(0, Math.min(100, (x / rect.width) * 100));
-    const py = Math.max(0, Math.min(100, (y / rect.height) * 100));
-
-    const rx = (px - 50) / 1.5;
-    const ry = (py - 50) / -1.5;
-
-    holoWrapper.style.setProperty('--pointer-x', `${px}%`);
-    holoWrapper.style.setProperty('--pointer-y', `${py}%`);
-    holoWrapper.style.setProperty('--rotate-x', `${rx}deg`);
-    holoWrapper.style.setProperty('--rotate-y', `${ry}deg`);
-    holoWrapper.style.setProperty('--background-x', `${px}%`);
-    holoWrapper.style.setProperty('--background-y', `${py}%`);
+$('reset-scores').addEventListener('click', async () => {
+    feedback();
+    if (!await confirmAction('¿Reiniciar el marcador?', 'Todos vuelven a cero.', 'Reiniciar')) return;
+    scores = {};
+    store.set('scores', scores);
+    renderScores();
 });
 
-// Service Worker Registration
+// ---------- Boot ----------
+loadPreferences();
+renderSetup();
+loadDecks();
+
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js').catch(err => {
-            console.warn("Service Worker registration failed: ", err);
-        });
-    });
-    let refreshing = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!refreshing) {
-            refreshing = true;
-            window.location.reload();
-        }
+        navigator.serviceWorker.register('sw.js').catch(err => console.warn('Service worker no disponible', err));
     });
 }
-
-init();
-lucide.createIcons();
