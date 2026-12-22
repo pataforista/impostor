@@ -1,9 +1,9 @@
 {
   "meta": {
-    "name": "Impostor Deck (200) — DSM-5-TR (alto nivel) + términos clínicos",
+    "name": "Impostor Deck (235) — DSM-5-TR (alto nivel) + términos clínicos",
     "version": "v1.1",
     "language": "es",
-    "n_cards": 200,
+    "n_cards": 235,
     "fields": [
       "id",
       "categoria",
@@ -7544,6 +7544,1093 @@
         "criterios",
         "diagnostico",
         "diagnóstico"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_201",
+      "categoria": "Semiología",
+      "subcategoria": null,
+      "palabra_secreta": "Insomnio",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "latencia",
+        "mantenimiento"
+      ],
+      "cercanos_medio": [
+        "higiene",
+        "cafeína",
+        "estrés"
+      ],
+      "cercanos_dificil": [
+        "crónico",
+        "TCC-I",
+        "somníferos"
+      ],
+      "prohibidas": [
+        "insomnio",
+        "dormir",
+        "sueño",
+        "despertar",
+        "conciliar"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_202",
+      "categoria": "Bipolares",
+      "subcategoria": null,
+      "palabra_secreta": "Manía",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "hiperactividad",
+        "verborrea"
+      ],
+      "cercanos_medio": [
+        "fuga de ideas",
+        "insomnio",
+        "impulsividad"
+      ],
+      "cercanos_dificil": [
+        "psicosis",
+        "hospitalización",
+        "litio"
+      ],
+      "prohibidas": [
+        "manía",
+        "maníaco",
+        "euforia",
+        "bipolar",
+        "grandiosidad"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_203",
+      "categoria": "Bipolares",
+      "subcategoria": null,
+      "palabra_secreta": "Hipomanía",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "ánimo elevado",
+        "energía"
+      ],
+      "cercanos_medio": [
+        "sin psicosis",
+        "varios días",
+        "impulsividad"
+      ],
+      "cercanos_dificil": [
+        "tipo II",
+        "ciclotimia",
+        "sin hospitalización"
+      ],
+      "prohibidas": [
+        "hipomanía",
+        "manía",
+        "euforia",
+        "bipolar"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_204",
+      "categoria": "Ansiedad",
+      "subcategoria": null,
+      "palabra_secreta": "Fobia",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "temor",
+        "escape"
+      ],
+      "cercanos_medio": [
+        "específica",
+        "social",
+        "anticipación"
+      ],
+      "cercanos_dificil": [
+        "espacios abiertos",
+        "condicionamiento",
+        "exposición"
+      ],
+      "prohibidas": [
+        "fobia",
+        "miedo",
+        "evitación",
+        "ansiedad"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_205",
+      "categoria": "Semiología",
+      "subcategoria": null,
+      "palabra_secreta": "Alucinación",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "sin estímulo",
+        "auditiva"
+      ],
+      "cercanos_medio": [
+        "visual",
+        "imperativas",
+        "tercera persona"
+      ],
+      "cercanos_dificil": [
+        "esquizofrenia",
+        "delirante",
+        "orgánica"
+      ],
+      "prohibidas": [
+        "alucinación",
+        "voces",
+        "percepción",
+        "psicosis"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_206",
+      "categoria": "Semiología",
+      "subcategoria": null,
+      "palabra_secreta": "Delirio",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "convicción",
+        "falsa"
+      ],
+      "cercanos_medio": [
+        "grandeza",
+        "celotípico",
+        "sistematizado"
+      ],
+      "cercanos_dificil": [
+        "psicosis",
+        "orgánico",
+        "demencia"
+      ],
+      "prohibidas": [
+        "delirio",
+        "paranoia",
+        "persecución",
+        "creencia"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_207",
+      "categoria": "Semiología",
+      "subcategoria": null,
+      "palabra_secreta": "Ansiedad",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "inquietud",
+        "palpitaciones"
+      ],
+      "cercanos_medio": [
+        "sudoración",
+        "evitación",
+        "hipervigilancia"
+      ],
+      "cercanos_dificil": [
+        "crisis",
+        "TAG",
+        "generalizada"
+      ],
+      "prohibidas": [
+        "ansiedad",
+        "nervios",
+        "tensión",
+        "preocupación"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_208",
+      "categoria": "Semiología",
+      "subcategoria": null,
+      "palabra_secreta": "Depresión",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "abatimiento",
+        "llanto"
+      ],
+      "cercanos_medio": [
+        "anhedonia",
+        "culpa",
+        "insomnio"
+      ],
+      "cercanos_dificil": [
+        "suicidio",
+        "melancolía",
+        "recurrencia"
+      ],
+      "prohibidas": [
+        "depresión",
+        "tristeza",
+        "ánimo",
+        "deprimido"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_209",
+      "categoria": "Semiología",
+      "subcategoria": null,
+      "palabra_secreta": "Agitación",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "movimiento",
+        "exaltación"
+      ],
+      "cercanos_medio": [
+        "psicomotriz",
+        "contención",
+        "irritabilidad"
+      ],
+      "cercanos_dificil": [
+        "delirium",
+        "psicosis",
+        "urgencia"
+      ],
+      "prohibidas": [
+        "agitación",
+        "inquietud",
+        "agresividad",
+        "nerviosismo"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_210",
+      "categoria": "Semiología",
+      "subcategoria": null,
+      "palabra_secreta": "Catatonía",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "inmovilidad",
+        "negativismo"
+      ],
+      "cercanos_medio": [
+        "flexibilidad cérea",
+        "posturas",
+        "obediencia automática"
+      ],
+      "cercanos_dificil": [
+        "lorazepam",
+        "esquizofrenia",
+        "urgencia"
+      ],
+      "prohibidas": [
+        "catatonía",
+        "catatonia",
+        "estupor",
+        "mutismo"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_211",
+      "categoria": "Semiología",
+      "subcategoria": null,
+      "palabra_secreta": "Estupor",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "sin respuesta",
+        "quieto"
+      ],
+      "cercanos_medio": [
+        "obnubilación",
+        "catatonía",
+        "mirada"
+      ],
+      "cercanos_dificil": [
+        "delirium",
+        "urgencia",
+        "neurológico"
+      ],
+      "prohibidas": [
+        "estupor",
+        "coma",
+        "mutismo",
+        "inmóvil"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_212",
+      "categoria": "Semiología",
+      "subcategoria": null,
+      "palabra_secreta": "Mutismo",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "no verbaliza",
+        "callado"
+      ],
+      "cercanos_medio": [
+        "ansiedad",
+        "catatonía",
+        "infancia"
+      ],
+      "cercanos_dificil": [
+        "trauma",
+        "conversión",
+        "escolar"
+      ],
+      "prohibidas": [
+        "mutismo",
+        "habla",
+        "silencio",
+        "selectivo"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_213",
+      "categoria": "Disociativos",
+      "subcategoria": null,
+      "palabra_secreta": "Amnesia",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "pérdida recuerdos",
+        "huecos"
+      ],
+      "cercanos_medio": [
+        "disociativa",
+        "retrógrada",
+        "estrés"
+      ],
+      "cercanos_dificil": [
+        "fuga",
+        "trauma",
+        "identidad"
+      ],
+      "prohibidas": [
+        "amnesia",
+        "olvido",
+        "memoria",
+        "lagunas"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_214",
+      "categoria": "Neurocognitivos",
+      "subcategoria": null,
+      "palabra_secreta": "Demencia",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "cognitivo",
+        "mayores"
+      ],
+      "cercanos_medio": [
+        "progresivo",
+        "funcional",
+        "cuidadores"
+      ],
+      "cercanos_dificil": [
+        "biomarcadores",
+        "Lewy",
+        "vascular"
+      ],
+      "prohibidas": [
+        "demencia",
+        "Alzheimer",
+        "memoria",
+        "deterioro"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_215",
+      "categoria": "Trauma y estrés",
+      "subcategoria": null,
+      "palabra_secreta": "Estrés",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "sobrecarga",
+        "agobio"
+      ],
+      "cercanos_medio": [
+        "agudo",
+        "postraumático",
+        "adaptación"
+      ],
+      "cercanos_dificil": [
+        "cortisol",
+        "crónico",
+        "burnout"
+      ],
+      "prohibidas": [
+        "estrés",
+        "tensión",
+        "presión",
+        "estresor"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_216",
+      "categoria": "Trauma y estrés",
+      "subcategoria": null,
+      "palabra_secreta": "Duelo",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "tristeza",
+        "añoranza"
+      ],
+      "cercanos_medio": [
+        "elaboración",
+        "apoyo",
+        "etapas"
+      ],
+      "cercanos_dificil": [
+        "complicado",
+        "prolongado",
+        "depresión"
+      ],
+      "prohibidas": [
+        "duelo",
+        "luto",
+        "pérdida",
+        "muerte"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_217",
+      "categoria": "Sustancias y adictivos",
+      "subcategoria": null,
+      "palabra_secreta": "Adicción",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "consumo",
+        "compulsión"
+      ],
+      "cercanos_medio": [
+        "tolerancia",
+        "abstinencia",
+        "deseo intenso"
+      ],
+      "cercanos_dificil": [
+        "sustancias",
+        "juego",
+        "recaída"
+      ],
+      "prohibidas": [
+        "adicción",
+        "dependencia",
+        "droga",
+        "abuso"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_218",
+      "categoria": "Sustancias y adictivos",
+      "subcategoria": null,
+      "palabra_secreta": "Abstinencia",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "dejar consumo",
+        "síntomas"
+      ],
+      "cercanos_medio": [
+        "temblor",
+        "ansiedad",
+        "insomnio"
+      ],
+      "cercanos_dificil": [
+        "delirium",
+        "convulsiones",
+        "alcohol"
+      ],
+      "prohibidas": [
+        "abstinencia",
+        "retirada",
+        "síndrome",
+        "droga"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_219",
+      "categoria": "Sustancias y adictivos",
+      "subcategoria": null,
+      "palabra_secreta": "Intoxicación",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "consumo",
+        "efectos"
+      ],
+      "cercanos_medio": [
+        "estimulantes",
+        "opioides",
+        "sedantes"
+      ],
+      "cercanos_dificil": [
+        "coma",
+        "urgencia",
+        "naloxona"
+      ],
+      "prohibidas": [
+        "intoxicación",
+        "droga",
+        "alcohol",
+        "sobredosis"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_220",
+      "categoria": "Semiología",
+      "subcategoria": null,
+      "palabra_secreta": "Paranoia",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "suspicacia",
+        "recelo"
+      ],
+      "cercanos_medio": [
+        "celos",
+        "referencia",
+        "sistematizado"
+      ],
+      "cercanos_dificil": [
+        "psicosis",
+        "agresividad",
+        "orgánico"
+      ],
+      "prohibidas": [
+        "paranoia",
+        "persecución",
+        "desconfianza",
+        "delirio"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_221",
+      "categoria": "TOC y relacionados",
+      "subcategoria": null,
+      "palabra_secreta": "Obsesión",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "intruso",
+        "repetitivo"
+      ],
+      "cercanos_medio": [
+        "contaminación",
+        "verificación",
+        "ansiedad"
+      ],
+      "cercanos_dificil": [
+        "neutralización",
+        "egodistonía",
+        "ritual"
+      ],
+      "prohibidas": [
+        "obsesión",
+        "pensamiento",
+        "TOC",
+        "compulsión"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_222",
+      "categoria": "TOC y relacionados",
+      "subcategoria": null,
+      "palabra_secreta": "Compulsión",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "acto",
+        "alivio"
+      ],
+      "cercanos_medio": [
+        "lavado",
+        "verificación",
+        "orden"
+      ],
+      "cercanos_dificil": [
+        "obsesión",
+        "ansiedad",
+        "neutralización"
+      ],
+      "prohibidas": [
+        "compulsión",
+        "ritual",
+        "TOC",
+        "repetir"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_223",
+      "categoria": "Semiología",
+      "subcategoria": null,
+      "palabra_secreta": "Tic",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "breve",
+        "súbito"
+      ],
+      "cercanos_medio": [
+        "infantil",
+        "estrés",
+        "supresión"
+      ],
+      "cercanos_dificil": [
+        "transitorio",
+        "crónico",
+        "comorbilidad"
+      ],
+      "prohibidas": [
+        "tic",
+        "movimiento",
+        "vocal",
+        "Tourette"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_224",
+      "categoria": "Alimentación e ingesta",
+      "subcategoria": null,
+      "palabra_secreta": "Atracón",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "ingesta",
+        "pérdida control"
+      ],
+      "cercanos_medio": [
+        "culpa",
+        "no purga",
+        "obesidad"
+      ],
+      "cercanos_dificil": [
+        "ansiedad",
+        "secreto",
+        "trastorno"
+      ],
+      "prohibidas": [
+        "atracón",
+        "comer",
+        "bulimia",
+        "comida"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_225",
+      "categoria": "Alimentación e ingesta",
+      "subcategoria": null,
+      "palabra_secreta": "Purga",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "eliminar",
+        "compensar"
+      ],
+      "cercanos_medio": [
+        "culpa",
+        "peso",
+        "secreto"
+      ],
+      "cercanos_dificil": [
+        "electrolitos",
+        "hipopotasemia",
+        "atracones"
+      ],
+      "prohibidas": [
+        "purga",
+        "vómito",
+        "bulimia",
+        "laxante"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_226",
+      "categoria": "Somáticos y relacionados",
+      "subcategoria": null,
+      "palabra_secreta": "Hipocondría",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "síntomas",
+        "preocupación"
+      ],
+      "cercanos_medio": [
+        "interpretación",
+        "seguridad",
+        "médicos"
+      ],
+      "cercanos_dificil": [
+        "somatización",
+        "ansiedad",
+        "catastrófico"
+      ],
+      "prohibidas": [
+        "hipocondría",
+        "enfermedad",
+        "miedo",
+        "chequeo"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_227",
+      "categoria": "Somáticos y relacionados",
+      "subcategoria": null,
+      "palabra_secreta": "Somatización",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "físico",
+        "sin causa"
+      ],
+      "cercanos_medio": [
+        "preocupación",
+        "médicos",
+        "servicios"
+      ],
+      "cercanos_dificil": [
+        "conversión",
+        "hipocondría",
+        "funcional"
+      ],
+      "prohibidas": [
+        "somatización",
+        "síntomas",
+        "cuerpo",
+        "malestar"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_228",
+      "categoria": "Disociativos",
+      "subcategoria": null,
+      "palabra_secreta": "Disociación",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "extrañeza",
+        "ausencia"
+      ],
+      "cercanos_medio": [
+        "despersonalización",
+        "desrealización",
+        "amnesia"
+      ],
+      "cercanos_dificil": [
+        "defensa",
+        "conversión",
+        "fuga"
+      ],
+      "prohibidas": [
+        "disociación",
+        "desconexión",
+        "trauma",
+        "identidad"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_229",
+      "categoria": "Personalidad",
+      "subcategoria": null,
+      "palabra_secreta": "Psicopatía",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "encanto",
+        "frialdad"
+      ],
+      "cercanos_medio": [
+        "impulsividad",
+        "impulsos",
+        "criminal"
+      ],
+      "cercanos_dificil": [
+        "Hare",
+        "reincidencia",
+        "personalidad"
+      ],
+      "prohibidas": [
+        "psicopatía",
+        "antisocial",
+        "manipulación",
+        "empatía"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_230",
+      "categoria": "Disfunciones sexuales",
+      "subcategoria": null,
+      "palabra_secreta": "Disfunción eréctil",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "erección",
+        "dificultad"
+      ],
+      "cercanos_medio": [
+        "vascular",
+        "ansiedad desempeño",
+        "endocrino"
+      ],
+      "cercanos_dificil": [
+        "ISRS",
+        "orgánica",
+        "psicógena"
+      ],
+      "prohibidas": [
+        "disfunción",
+        "eréctil",
+        "impotencia",
+        "sexual"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_231",
+      "categoria": "Eliminación",
+      "subcategoria": null,
+      "palabra_secreta": "Enuresis",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "escapes",
+        "nocturno"
+      ],
+      "cercanos_medio": [
+        "primaria",
+        "desarrollo",
+        "conductual"
+      ],
+      "cercanos_dificil": [
+        "secundaria",
+        "alarma",
+        "escolar"
+      ],
+      "prohibidas": [
+        "enuresis",
+        "orina",
+        "cama",
+        "niño"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_232",
+      "categoria": "Eliminación",
+      "subcategoria": null,
+      "palabra_secreta": "Encopresis",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "escapes",
+        "ropa"
+      ],
+      "cercanos_medio": [
+        "retención",
+        "escolar",
+        "funcional"
+      ],
+      "cercanos_dificil": [
+        "secundaria",
+        "conductual",
+        "biofeedback"
+      ],
+      "prohibidas": [
+        "encopresis",
+        "heces",
+        "niño",
+        "estreñimiento"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_233",
+      "categoria": "Sueño-vigilia",
+      "subcategoria": null,
+      "palabra_secreta": "Pesadilla",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "mal dormir",
+        "angustia"
+      ],
+      "cercanos_medio": [
+        "REM",
+        "contenido",
+        "recurrente"
+      ],
+      "cercanos_dificil": [
+        "estrés",
+        "trauma",
+        "terrores"
+      ],
+      "prohibidas": [
+        "pesadilla",
+        "sueño",
+        "miedo",
+        "despertar"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_234",
+      "categoria": "Semiología",
+      "subcategoria": null,
+      "palabra_secreta": "Euforia",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "exaltación",
+        "verborrea"
+      ],
+      "cercanos_medio": [
+        "grandiosidad",
+        "impulsividad",
+        "bipolar II"
+      ],
+      "cercanos_dificil": [
+        "psicosis",
+        "hospitalización",
+        "litio"
+      ],
+      "prohibidas": [
+        "euforia",
+        "alegría",
+        "manía",
+        "energía"
+      ],
+      "peso_categoria": 1.0
+    },
+    {
+      "id": "IMP_235",
+      "categoria": "Semiología",
+      "subcategoria": null,
+      "palabra_secreta": "Apatía",
+      "dificultad": 1,
+      "tags": [
+        "no_verificada"
+      ],
+      "cercanos_facil": [
+        "frialdad",
+        "pasividad"
+      ],
+      "cercanos_medio": [
+        "frontal",
+        "negativos",
+        "deterioro"
+      ],
+      "cercanos_dificil": [
+        "depresión",
+        "esquizofrenia",
+        "Parkinson"
+      ],
+      "prohibidas": [
+        "apatía",
+        "desinterés",
+        "motivación",
+        "abulia"
       ],
       "peso_categoria": 1.0
     }
