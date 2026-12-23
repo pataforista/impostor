@@ -6,6 +6,7 @@
   "main": "impostor-word-engine.js",
   "scripts": {
     "build": "tsc",
+    "release": "tsc && node scripts/update-sw.js",
     "typecheck": "tsc --noEmit",
     "start": "npx --yes http-server -c-1 .",
     "test": "node --test \"test/*.test.js\"",
