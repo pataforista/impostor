@@ -1,0 +1,64 @@
+# On pull requests: checks that everything builds and passes the tests.
+# On main: also stamps sw.js, so installed apps know there is a new version.
+name: release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      # Stamped here too, so a pull request edited on the web does not fail for that.
+      - run: npm run release
+      - run: npm test
+
+  stamp:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run release
+      - run: npm test
+      - name: Commit the new version and publish it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet; then
+            echo "sw.js was already up to date"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Update service worker version"
+          git push origin HEAD:main
+          # Commits made with the workflow token do not trigger a Pages build by themselves.
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds"
