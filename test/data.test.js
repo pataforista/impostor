@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
+import { currentVersion, expectedVersion } from "../scripts/update-sw.js";
 import { impostorHints, uniqueByWord } from "../card-utils.js";
 
 const root = new URL("../", import.meta.url);
@@ -35,4 +36,8 @@ test("every element id used by app.js exists in index.html", () => {
 test("a word present in two decks counts once", () => {
     const cards = [{ palabra_secreta: "Esquizofrenia" }, { palabra_secreta: "esquizofrenia " }, { palabra_secreta: "Gota" }];
     assert.equal(uniqueByWord(cards).length, 2);
+});
+
+test("sw.js is stamped with the current files (if this fails, run: npm run release)", () => {
+    assert.equal(currentVersion(), expectedVersion());
 });

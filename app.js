@@ -432,6 +432,7 @@ function leaveGame() {
     updateWakeLock();
     renderSetup();
     switchScreen('setup');
+    applyUpdate();
 }
 
 $('quit-btn').addEventListener('click', async () => {
@@ -885,8 +886,42 @@ loadPreferences();
 renderSetup();
 loadDecks();
 
+// ---------- Updates ----------
+let updateReady = false;
+
+/** Reloads into the new version, but never in the middle of a game or while typing a name. */
+function applyUpdate() {
+    if (!updateReady || game || $('player-input').value.trim() || $('dialog').open) return;
+    updateReady = false;
+    try { sessionStorage.setItem('impostor-screen', document.body.dataset.screen); } catch { /* opens on the intro */ }
+    window.location.reload();
+}
+
+try {
+    if (sessionStorage.getItem('impostor-screen') === 'setup') switchScreen('setup');
+    sessionStorage.removeItem('impostor-screen');
+} catch { /* storage blocked */ }
+
 if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js').catch(err => console.warn('Service worker no disponible', err));
+    let controlled = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+        updateReady = controlled; // the first install is not an update
+        controlled = true;
+        applyUpdate();
+    });
+    window.addEventListener('load', async () => {
+        try {
+            const registration = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+            // An installed app can stay open for days: look for updates on return and every hour.
+            const check = () => {
+                if (document.visibilityState !== 'visible') return;
+                applyUpdate();
+                registration.update().catch(() => { /* offline */ });
+            };
+            document.addEventListener('visibilitychange', check);
+            setInterval(check, 60 * 60 * 1000);
+        } catch (err) {
+            console.warn('Service worker no disponible', err);
+        }
     });
 }

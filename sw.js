@@ -1,4 +1,6 @@
-const CACHE_NAME = 'impostor-cache-v2.1';
+// Written by `npm run release`; a new value makes every installed app update itself.
+const VERSION = 'a4460abe71';
+const CACHE_NAME = `impostor-cache-${VERSION}`;
 const NETWORK_TIMEOUT_MS = 3000;
 
 const ASSETS = [
@@ -48,14 +50,15 @@ async function store(key, response) {
 async function cacheFirst(event) {
     const cached = await caches.match(event.request);
     if (cached) return cached;
-    const response = await fetch(event.request);
+    const response = await fetch(event.request, { cache: 'no-cache' });
     event.waitUntil(store(event.request, response.clone()));
     return response;
 }
 
 // Code and decks: latest version when online, cached copy when offline or slow.
 async function networkFirst(event, key) {
-    const network = fetch(event.request).then(response => {
+    // no-cache: ask the server every time; the HTTP cache may hold old files for minutes.
+    const network = fetch(event.request, { cache: 'no-cache' }).then(response => {
         event.waitUntil(store(key, response.clone()));
         return response;
     });
